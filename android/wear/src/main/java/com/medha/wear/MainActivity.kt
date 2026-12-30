@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF0B0E17))
+                        .background(Color(0xFF000000))
                 ) {
                     when (route) {
                         WatchRoute.RECORDER -> RecorderScreen(
@@ -156,19 +156,20 @@ private fun RecorderScreen(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFF1E2438))
+                    .background(Color(0xFF1A1410))
+                    .border(0.75.dp, Color(0x66FFB800), RoundedCornerShape(99.dp))
                     .clickable(enabled = !state.isRecording) { mode = mode.next() }
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = if (state.isRecording) state.mode.label else "${mode.label} ↻",
-                    color = Color(0xFFD8D0F5),
+                    color = Color(0xFFFFD166),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             if (!isPaired) {
-                Text("Unpaired", color = Color(0xFFF5A97F), fontSize = 10.sp)
+                Text("Unpaired", color = Color(0xFFFF6B4A), fontSize = 10.sp)
             }
         }
 
@@ -180,7 +181,7 @@ private fun RecorderScreen(
                     modifier = Modifier
                         .size(haloSize)
                         .clip(CircleShape)
-                        .background(Color(0x44E15A78))
+                        .background(Color(0x44FF3355))
                 )
             }
             Box(
@@ -190,9 +191,9 @@ private fun RecorderScreen(
                     .clip(CircleShape)
                     .background(
                         if (state.isRecording) {
-                            Brush.linearGradient(listOf(Color(0xFFE15A78), Color(0xFFD878A8)))
+                            Brush.linearGradient(listOf(Color(0xFFFF2E54), Color(0xFFFF6B35)))
                         } else {
-                            Brush.linearGradient(listOf(Color(0xFF4B94B8), Color(0xFF8362C4)))
+                            Brush.linearGradient(listOf(Color(0xFFFFB800), Color(0xFFFF5533)))
                         }
                     )
                     .clickable { startOrStop() }
@@ -211,7 +212,7 @@ private fun RecorderScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "${Formatters.mmSs(state.elapsedSec)} / 60:00",
-                color = if (state.isRecording) Color.White else Color(0xFFB7C2D9),
+                color = if (state.isRecording) Color.White else Color(0xFFFFE4B5),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -221,7 +222,7 @@ private fun RecorderScreen(
                 } else {
                     state.statusText
                 },
-                color = Color(0xFF8E9BB7),
+                color = Color(0xFF00E68A),
                 fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -245,7 +246,7 @@ private fun RecorderScreen(
                         RecordingForegroundService.bookmark(ctx, "Highlight")
                     },
                     label = { Text("★ Pin", fontSize = 11.sp) },
-                    colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFF8B6EC4))
+                    colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFD9820B))
                 )
             }
         } else {
@@ -263,11 +264,12 @@ private fun MiniNavPill(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(99.dp))
-            .background(Color(0xFF1E2438))
+            .background(Color(0xFF1A1410))
+            .border(0.5.dp, Color(0x55FFB800), RoundedCornerShape(99.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color(0xFFFFF5E1), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -346,14 +348,14 @@ private fun HermesWatchScreen(api: MedhaApiClient, onBack: () -> Unit) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 22.dp)
     ) {
         item {
-            Text("Hermes", color = Color(0xFFB39DDB), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("Hermes", color = Color(0xFFFFB800), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
         item {
             Spacer(Modifier.height(6.dp))
             Button(
                 onClick = { toggleTalk() },
                 colors = ButtonDefaults.buttonColors(
-                    backgroundColor = if (isCapturing) Color(0xFFE15A78) else Color(0xFF7B5DC4)
+                    backgroundColor = if (isCapturing) Color(0xFFFF3355) else Color(0xFF00B871)
                 ),
                 modifier = Modifier.size(64.dp)
             ) {
@@ -364,7 +366,7 @@ private fun HermesWatchScreen(api: MedhaApiClient, onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = replyText,
-                color = Color(0xFFE6EAF5),
+                color = Color(0xFFFFF5E6),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
             )
@@ -413,8 +415,8 @@ private fun RecentNotesScreen(api: MedhaApiClient, onBack: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 22.dp)
         ) {
             item { Text(n.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-            item { Text("${n.category} · ${Formatters.mmSs(n.durationSec)}", color = Color(0xFF9AC8E0), fontSize = 11.sp) }
-            item { Spacer(Modifier.height(6.dp)); Text(n.summary.ifBlank { n.polishedText }, color = Color(0xFFDDE3F2), fontSize = 12.sp) }
+            item { Text("${n.category} · ${Formatters.mmSs(n.durationSec)}", color = Color(0xFFFFB800), fontSize = 11.sp) }
+            item { Spacer(Modifier.height(6.dp)); Text(n.summary.ifBlank { n.polishedText }, color = Color(0xFFFFF1DB), fontSize = 12.sp) }
             item { Spacer(Modifier.height(8.dp)); CompactChip(onClick = { selected = null }, label = { Text("Back") }) }
         }
         return
@@ -424,11 +426,11 @@ private fun RecentNotesScreen(api: MedhaApiClient, onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 22.dp)
     ) {
-        item { Text("Recent Notes", color = Color(0xFF9AC8E0), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        item { Text("Recent Notes", color = Color(0xFFFFB800), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
         if (loading) {
             item { Text("Loading…", color = Color.Gray, fontSize = 12.sp) }
         } else if (error != null) {
-            item { Text("Err: $error", color = Color(0xFFF38BA8), fontSize = 11.sp) }
+            item { Text("Err: $error", color = Color(0xFFFF5A70), fontSize = 11.sp) }
         } else if (notes.isEmpty()) {
             item { Text("No notes yet.", color = Color.Gray, fontSize = 12.sp) }
         } else {
@@ -493,7 +495,7 @@ private fun PairingScreen(
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 3.sp
         )
-        Text(status, color = Color(0xFF9AC8E0), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(status, color = Color(0xFFFFB800), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
 
         val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "✓"))
@@ -505,8 +507,8 @@ private fun PairingScreen(
                         modifier = Modifier
                             .size(width = 40.dp, height = 28.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (key == "✓") Color(0xFF6C4BC4) else Color(0xFF212840))
-                            .border(0.5.dp, Color(0x33FFFFFF), RoundedCornerShape(8.dp))
+                            .background(if (key == "✓") Color(0xFF00B871) else Color(0xFF1F1914))
+                            .border(0.5.dp, Color(0x44FFB800), RoundedCornerShape(8.dp))
                             .clickable {
                                 when (key) {
                                     "⌫" -> if (code.isNotEmpty()) code = code.dropLast(1)
@@ -522,7 +524,7 @@ private fun PairingScreen(
         }
         if (prefs.isPaired) {
             Spacer(Modifier.height(4.dp))
-            Text("Cancel", color = Color(0xFF8E9BB7), fontSize = 10.sp, modifier = Modifier.clickable { onBack() })
+            Text("Cancel", color = Color(0xFFA89984), fontSize = 10.sp, modifier = Modifier.clickable { onBack() })
         }
     }
 }

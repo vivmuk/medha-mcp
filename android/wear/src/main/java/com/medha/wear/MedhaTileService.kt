@@ -44,7 +44,7 @@ class MedhaTileService : TileService() {
                     .setText("Medhā")
                     .setFontStyle(
                         LayoutElementBuilders.FontStyle.Builder()
-                            .setColor(argb(0xFFB39DDB.toInt()))
+                            .setColor(argb(0xFFFFB800.toInt()))
                             .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
                             .setSize(androidx.wear.protolayout.DimensionBuilders.sp(18f))
                             .build()
@@ -53,9 +53,9 @@ class MedhaTileService : TileService() {
             .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(12f)).build())
             .addContent(
                 LayoutElementBuilders.Row.Builder()
-                    .addContent(tileButton("REC", 0xFFE15A78.toInt(), launchRecord, "rec"))
+                    .addContent(tileButton("REC", 0xFFFF3355.toInt(), launchRecord, "rec"))
                     .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(10f)).build())
-                    .addContent(tileButton("HERMES", 0xFF6C4BC4.toInt(), launchHermes, "hermes"))
+                    .addContent(tileButton("HERMES", 0xFF00B871.toInt(), launchHermes, "hermes"))
                     .build()
             )
             .build()

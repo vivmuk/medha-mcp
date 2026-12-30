@@ -14,7 +14,7 @@ import { dbPool, ensureDbReady } from '../db.js';
 import { buildAdminRouter } from '../admin.js';
 import { VeniceClient } from '../venice-client.js';
 import { loadConfig } from '../config.js';
-import { buildAuthRouter, buildDeviceRouter, isGoogleOAuthConfigured } from '../auth.js';
+import { buildAuthRouter, buildDeviceRouter, isAnyGoogleSignInConfigured } from '../auth.js';
 import { isS3Configured } from '../storage.js';
 import { buildVoiceRouters } from '../voice/routes.js';
 import { buildAgentRouters } from '../agent/routes.js';
@@ -111,7 +111,7 @@ export async function runHttp(opts = {}) {
         version: '1.0.0',
         dbReady: dbPool() != null,
         s3Ready: isS3Configured(),
-        googleAuthReady: isGoogleOAuthConfigured(),
+        googleAuthReady: isAnyGoogleSignInConfigured(),
         telegramReady: isTelegramConfigured(),
     }));
     const cfg = loadConfig();
@@ -170,6 +170,7 @@ export async function runHttp(opts = {}) {
     const publicDir = process.env.MEDHA_PUBLIC_DIR || resolve('./public');
     const indexPath = join(publicDir, 'index.html');
     const appPath = join(publicDir, 'app.html');
+    app.use('/art', express.static(join(publicDir, 'art'), { maxAge: '7d' }));
     if (existsSync(appPath) && statSync(appPath).isFile()) {
         app.get('/', (_req, res) => res.sendFile(appPath));
     }

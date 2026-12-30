@@ -194,6 +194,8 @@ export async function runHttp(opts: { port?: number; host?: string } = {}): Prom
   const indexPath = join(publicDir, 'index.html')
   const appPath = join(publicDir, 'app.html')
 
+  app.use('/art', express.static(join(publicDir, 'art'), { maxAge: '7d' }))
+
   if (existsSync(appPath) && statSync(appPath).isFile()) {
     app.get('/', (_req, res) => res.sendFile(appPath))
   } else {

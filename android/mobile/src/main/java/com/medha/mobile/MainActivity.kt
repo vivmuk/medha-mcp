@@ -11,7 +11,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,12 +40,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val VisperInk = Color(0xFF1A3A52)
-private val VisperTeal = Color(0xFF4B94B8)
-private val VisperPurple = Color(0xFF8362C4)
-private val VisperPink = Color(0xFFD878A8)
+private val VisperInk = Color(0xFF231B16)
+private val VisperTeal = Color(0xFF0F9D68) // Luminous Emerald (no blue/teal)
+private val VisperPurple = Color(0xFFE07A16) // Electric Amber-Gold (no purple)
+private val VisperPink = Color(0xFFE5484D) // Sunset Coral-Crimson
 private val VisperBgBrush = Brush.verticalGradient(
-    listOf(Color(0xFFE8F4F8), Color(0xFFF1ECF8), Color(0xFFF8E8F0))
+    listOf(Color(0xFFFFFDF9), Color(0xFFFDF2E6), Color(0xFFFBEAE6))
 )
 
 private enum class MobileTab(val label: String) {
@@ -90,8 +94,9 @@ class MainActivity : ComponentActivity() {
                 colorScheme = lightColorScheme(
                     primary = VisperPurple,
                     secondary = VisperTeal,
-                    background = Color(0xFFF1ECF8),
-                    surface = Color(0xCCFFFFFF),
+                    tertiary = VisperPink,
+                    background = Color(0xFFFDF2E6),
+                    surface = Color(0xE6FFFDF9),
                     onPrimary = Color.White,
                     onBackground = VisperInk,
                     onSurface = VisperInk
@@ -101,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     containerColor = Color.Transparent,
                     bottomBar = {
                         if (isPaired) {
-                            NavigationBar(containerColor = Color(0xE6FFFFFF)) {
+                            NavigationBar(containerColor = Color(0xF0FFFDF9)) {
                                 MobileTab.entries.forEach { t ->
                                     NavigationBarItem(
                                         selected = tab == t,
@@ -159,7 +164,18 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Medhā", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = VisperPurple)
+        Image(
+            painter = painterResource(id = R.drawable.medha_icon),
+            contentDescription = "Medhā",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(104.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Color.Black)
+                .border(2.dp, Color(0xFFFFB800), RoundedCornerShape(28.dp))
+        )
+        Spacer(Modifier.height(16.dp))
+        Text("Medhā", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = VisperInk)
         Text("Voice Memory · Galaxy Watch · Hermes", fontSize = 14.sp, color = VisperInk.copy(alpha = 0.7f))
         Spacer(Modifier.height(28.dp))
 
@@ -261,6 +277,15 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.voice_orb),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(width = 112.dp, height = 84.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Text("Long-Form Voice Recorder", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = VisperInk)
                     Text("Max 1 hour · Background WAV chunks · Auto-synced", fontSize = 12.sp, color = VisperInk.copy(alpha = 0.65f))
                     Spacer(Modifier.height(14.dp))
@@ -404,7 +429,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
             }
             if (n.summary.isNotBlank()) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xCCF1EAFB))) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xCCFEF3DC))) {
                         Text(n.summary, modifier = Modifier.padding(14.dp), color = VisperInk)
                     }
                 }
