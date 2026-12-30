@@ -641,26 +641,102 @@
   }
   .rec-wave span { background: linear-gradient(180deg, #14b8a6, #8b5cf6, #ec4899); }
 
+  /* ── Ultra-Slim Header & One-Page Mobile Fit ─────── */
+  .app-header { padding: 7px 14px; }
+  .header-inner { flex-wrap: nowrap; gap: 8px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0; }
+  .brand-title { font-size: 16px; }
+  .brand-sub { font-size: 9px; white-space: nowrap; }
+  .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; }
+  .user-pill { flex-wrap: nowrap; white-space: nowrap; padding: 3px 9px 3px 4px; gap: 6px; }
+
+  @media (max-width: 760px) {
+    .app-header { padding: 6px 12px; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 10px; }
+    .brand-title { font-size: 15px; }
+    .brand-sub { display: none; }
+    .live-pill { padding: 4px 8px; font-size: 9.5px; }
+    #user-name { display: none; }
+    .bottom-nav { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .bottom-nav .nav-btn { font-size: 11.5px; padding: 6px 10px; border-radius: 99px; }
+    main.container { padding: 12px 12px calc(74px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* ── One-Page Locked Viewport for Hermes Tab ─────── */
+  body.tab-agent-active {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body.tab-agent-active #app-shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body.tab-agent-active .app-header { flex-shrink: 0; }
+  body.tab-agent-active main.container {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 14px;
+    overflow: hidden;
+  }
+  body.tab-agent-active #tab-agent {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (max-width: 760px) {
+    body.tab-agent-active main.container {
+      padding: 8px 10px calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
   /* ── Chat-First Spatial Hermes Layout ─────────────── */
   .agent-chat-shell {
-    max-width: 820px; margin: 0 auto;
-    display: flex; flex-direction: column; min-height: 76vh;
-    padding: 18px 22px 20px; border-radius: 34px;
+    width: 100%; max-width: 860px; margin: 0 auto;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    padding: 12px 16px 12px; border-radius: 28px;
+    overflow: hidden;
   }
   .hermes-topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding-bottom: 12px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap;
+    padding-bottom: 8px; margin-bottom: 6px; flex-shrink: 0;
     border-bottom: 1px solid rgba(26, 58, 82, 0.08);
   }
+  .hermes-topbar .row { flex-wrap: nowrap; gap: 6px; }
+  .hermes-topbar .btn-sm { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+  .hermes-topbar .chip { padding: 4px 9px; font-size: 11.5px; white-space: nowrap; }
   .hermes-controls {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    padding: 8px 12px; margin-bottom: 10px; border-radius: 20px;
-    background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.92);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    padding: 8px 10px; margin-bottom: 8px; border-radius: 18px;
+    background: rgba(255, 255, 255, 0.68); border: 1px solid rgba(255, 255, 255, 0.94);
   }
   .agent-chat-shell .chat-messages {
-    flex: 1; max-height: 58vh; min-height: 380px; padding: 6px 4px 12px; gap: 14px;
+    flex: 1; min-height: 0; max-height: none;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: 4px 2px 8px; gap: 12px;
   }
-  .bubble { border-radius: 24px; padding: 15px 20px; animation: rise-in 0.28s var(--spring) both; }
+  .agent-chat-shell .studio-bar {
+    display: flex; gap: 6px; flex-wrap: nowrap; flex-shrink: 0;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin-bottom: 8px; padding: 1px 0 2px;
+    justify-content: center;
+  }
+  .agent-chat-shell .studio-bar::-webkit-scrollbar { display: none; }
+  .agent-chat-shell .studio-chip { flex-shrink: 0; padding: 4px 10px; font-size: 11.5px; }
+  @media (max-width: 640px) {
+    .agent-chat-shell { padding: 10px 12px 10px; border-radius: 24px; }
+    .agent-chat-shell .studio-bar { justify-content: flex-start; }
+    .hermes-model-label { display: none; }
+    .tg-label-full { display: none; }
+    .tg-label-short { display: inline !important; }
+  }
+  .bubble { border-radius: 22px; padding: 13px 17px; animation: rise-in 0.28s var(--spring) both; }
   @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .bubble-user {
     background: linear-gradient(125deg, #14b8a6 0%, #8b5cf6 58%, #ec4899 100%);
@@ -673,13 +749,14 @@
     box-shadow: 0 8px 28px rgba(122, 179, 211, 0.16);
   }
   .composer-pill {
-    display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px;
-    background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.98);
-    border-radius: 999px; box-shadow: 0 10px 30px rgba(122, 179, 211, 0.18);
+    display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 6px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 255, 255, 0.98);
+    border-radius: 999px; box-shadow: 0 8px 24px rgba(122, 179, 211, 0.18);
     transition: box-shadow 0.24s var(--spring);
   }
-  .composer-pill:focus-within { box-shadow: 0 12px 34px rgba(139, 92, 246, 0.22), 0 0 0 2px rgba(139, 92, 246, 0.26); }
-  .composer-pill .input { border: none !important; background: transparent !important; box-shadow: none !important; padding: 9px 10px; }
+  .composer-pill:focus-within { box-shadow: 0 10px 30px rgba(139, 92, 246, 0.22), 0 0 0 2px rgba(139, 92, 246, 0.26); }
+  .composer-pill .input { border: none !important; background: transparent !important; box-shadow: none !important; padding: 7px 8px; font-size: 14.5px; }
+  .composer-pill .voice-mic-btn { width: 38px; height: 38px; font-size: 16px; }
 
   /* ── Frosted History Drawer ───────────────────────── */
   .drawer-backdrop {
@@ -802,7 +879,7 @@
         <button class="nav-btn" data-tab="watch" onclick="switchTab('watch')">Watch &amp; Setup</button>
       </nav>
 
-      <div class="row" style="gap:8px;">
+      <div class="header-right">
         <span class="live-pill">LIVE</span>
         <div class="user-pill">
           <span id="user-avatar"></span>
@@ -878,14 +955,14 @@
     <section id="tab-agent" class="hidden">
       <div class="card agent-chat-shell">
         <div class="hermes-topbar">
-          <div class="row" style="gap:8px;">
+          <div class="row">
             <button type="button" class="btn btn-secondary btn-sm" onclick="toggleHistoryDrawer(true)">☰ History</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="startNewThread()">+ New</button>
           </div>
-          <div class="row" style="gap:6px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('hermes-model-bar').classList.toggle('hidden')">⚙ Model &amp; Skills</button>
-            <label class="chip" style="cursor:pointer;font-size:11.5px;">
-              <input id="mirror-tg" type="checkbox" checked /> Telegram
+          <div class="row">
+            <button type="button" class="btn btn-secondary btn-sm" title="Model &amp; Skills" onclick="document.getElementById('hermes-model-bar').classList.toggle('hidden')">⚙<span class="hermes-model-label"> Model &amp; Skills</span></button>
+            <label class="chip" style="cursor:pointer;" title="Mirror replies to Telegram">
+              <input id="mirror-tg" type="checkbox" checked /> <span class="tg-label-full">Telegram</span><span class="tg-label-short" style="display:none;">TG</span>
             </label>
           </div>
         </div>
@@ -907,16 +984,16 @@
         </div>
 
         <div id="chat-messages" class="chat-messages">
-          <div style="text-align:center;margin:auto;max-width:440px;padding:24px 12px;">
-            <img src="/art/voice-orb.webp" alt="" style="width:88px;height:66px;object-fit:cover;border-radius:20px;margin:0 auto 14px;display:block;box-shadow:0 12px 30px rgba(16,185,129,0.18);" />
-            <h3 class="gradient-text" style="font-size:21px;margin-bottom:6px;">Ask Hermes anything</h3>
-            <p class="muted" style="margin:0;font-size:13.5px;">
-              All 31 Venice tools, your voice memory, live Artifacts, image generation, voice chat, and Telegram sync.
+          <div style="text-align:center;margin:auto;max-width:400px;padding:12px 10px;">
+            <img src="/art/voice-orb.webp" alt="" style="width:68px;height:52px;object-fit:cover;border-radius:16px;margin:0 auto 10px;display:block;box-shadow:0 10px 26px rgba(139,92,246,0.2);" />
+            <h3 class="gradient-text" style="font-size:19px;margin-bottom:5px;">Ask Hermes anything</h3>
+            <p class="muted" style="margin:0;font-size:13px;line-height:1.45;">
+              31 Venice tools, your voice memory, live Artifacts, image generation, voice chat &amp; Telegram sync.
             </p>
           </div>
         </div>
 
-        <div class="studio-bar" style="justify-content:center;">
+        <div class="studio-bar">
           <button type="button" class="studio-chip" onclick="prefillAgent('Generate an image of ')">🎨 Image</button>
           <button type="button" class="studio-chip" onclick="prefillAgent('Create an interactive HTML artifact for ')">📄 Artifact</button>
           <button type="button" class="studio-chip" onclick="quickSendAgent('/digest')">🎙 Digest</button>
@@ -928,7 +1005,7 @@
         <div class="composer-pill">
           <button id="agent-mic-btn" type="button" class="voice-mic-btn" title="Voice message to Hermes" onclick="toggleAgentVoice()">🎙</button>
           <input id="agent-input" class="input" placeholder="Message Hermes…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendAgentMessage();}" />
-          <button id="agent-send-btn" class="btn btn-primary" style="padding:10px 20px;" onclick="sendAgentMessage()">Send</button>
+          <button id="agent-send-btn" class="btn btn-primary" style="padding:8px 16px;font-size:13.5px;" onclick="sendAgentMessage()">Send</button>
         </div>
       </div>
 
@@ -1412,6 +1489,8 @@ function switchTab(tab) {
   document.querySelectorAll('.nav-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
+  document.body.classList.toggle('tab-agent-active', tab === 'agent');
+  if (tab === 'agent') window.scrollTo(0, 0);
   if (tab === 'timeline') loadTimeline();
   if (tab === 'agent') { loadThreads(); if (!veniceModels.length) loadVeniceModels(); }
   if (tab === 'memories') loadActionItems();
@@ -2000,10 +2079,10 @@ async function loadThreads() {
 }
 function startNewThread() {
   currentThreadId = null;
-  document.getElementById('chat-messages').innerHTML = `<div style="text-align:center;margin:auto;max-width:440px;padding:24px 12px;">
-    <img src="/art/voice-orb.webp" alt="" style="width:88px;height:66px;object-fit:cover;border-radius:20px;margin:0 auto 14px;display:block;box-shadow:0 12px 30px rgba(16,185,129,0.18);" />
-    <h3 class="gradient-text" style="font-size:21px;margin-bottom:6px;">Ask Hermes anything</h3>
-    <p class="muted" style="margin:0;font-size:13.5px;">Fresh thread ready — all 31 Venice tools, voice memory, live Artifacts, and Telegram sync.</p>
+  document.getElementById('chat-messages').innerHTML = `<div style="text-align:center;margin:auto;max-width:400px;padding:12px 10px;">
+    <img src="/art/voice-orb.webp" alt="" style="width:68px;height:52px;object-fit:cover;border-radius:16px;margin:0 auto 10px;display:block;box-shadow:0 10px 26px rgba(139,92,246,0.2);" />
+    <h3 class="gradient-text" style="font-size:19px;margin-bottom:5px;">Ask Hermes anything</h3>
+    <p class="muted" style="margin:0;font-size:13px;line-height:1.45;">Fresh thread ready — 31 Venice tools, voice memory, live Artifacts &amp; Telegram sync.</p>
   </div>`;
   document.querySelectorAll('.thread-item').forEach((b) => b.classList.remove('active'));
 }
