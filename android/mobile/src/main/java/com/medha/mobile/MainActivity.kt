@@ -52,14 +52,39 @@ private enum class MobileTab(val label: String) {
 }
 
 class MainActivity : ComponentActivity() {
+    private val pairedSignal = mutableStateOf(false)
+
+    private fun handleAuthIntent(intent: Intent?, prefs: MedhaPrefs) {
+        val data = intent?.data ?: return
+        if (data.scheme == "medha" && data.host == "auth") {
+            val token = data.getQueryParameter("token")
+            if (!token.isNullOrBlank()) {
+                prefs.deviceToken = token
+                data.getQueryParameter("name")?.takeIf { it.isNotBlank() }?.let { prefs.deviceName = it }
+                data.getQueryParameter("server")?.takeIf { it.isNotBlank() }?.let { prefs.serverUrl = it }
+                pairedSignal.value = true
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthIntent(intent, MedhaPrefs(this))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialPrefs = MedhaPrefs(this)
+        handleAuthIntent(intent, initialPrefs)
+        pairedSignal.value = initialPrefs.isPaired
+
         setContent {
             val ctx = LocalContext.current
             val prefs = remember { MedhaPrefs(ctx) }
             val api = remember { MedhaApiClient(prefs) }
             var tab by remember { mutableStateOf(MobileTab.RECORD) }
-            var isPaired by remember { mutableStateOf(prefs.isPaired) }
+            val isPaired by pairedSignal
 
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -96,13 +121,13 @@ class MainActivity : ComponentActivity() {
                             .padding(padding)
                     ) {
                         if (!isPaired) {
-                            MobilePairingScreen(prefs, api) { isPaired = true }
+                            MobilePairingScreen(prefs, api) { pairedSignal.value = true }
                         } else {
                             when (tab) {
                                 MobileTab.RECORD -> MobileRecordScreen(api)
                                 MobileTab.TIMELINE -> MobileTimelineScreen(prefs, api)
                                 MobileTab.HERMES -> MobileHermesScreen(api)
-                                MobileTab.WATCH -> MobileWatchSettingsScreen(prefs, api) { isPaired = false }
+                                MobileTab.WATCH -> MobileWatchSettingsScreen(prefs, api) { pairedSignal.value = false }
                             }
                         }
                     }
@@ -121,9 +146,11 @@ private fun tabGlyph(t: MobileTab): String = when (t) {
 
 @Composable
 private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired: () -> Unit) {
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var server by remember { mutableStateOf(prefs.serverUrl) }
     var code by remember { mutableStateOf("") }
+    var showBackupCode by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -132,43 +159,71 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Medhā", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = VisperPurple)
+        Text("Medhā", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = VisperPurple)
         Text("Voice Memory · Galaxy Watch · Hermes", fontSize = 14.sp, color = VisperInk.copy(alpha = 0.7f))
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            value = server, onValueChange = { server = it },
-            label = { Text("Server URL") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = code, onValueChange = { if (it.length <= 6) code = it.filter(Char::isDigit) },
-            label = { Text("6-digit Pairing Code (from web app)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
-        error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = Color(0xFFCC4460), fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(28.dp))
+
+        // Primary: Sign in with Google (reuses browser Google session & deep-links straight back)
         Button(
             onClick = {
-                busy = true; error = null
                 prefs.serverUrl = server
-                scope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            api.exchangePairingCode(code, "Android Phone", "android")
-                        }
-                        onPaired()
-                    } catch (e: Exception) {
-                        error = e.message
-                    } finally { busy = false }
-                }
+                val authUrl = "${server.trim().trimEnd('/')}/?mobile_auth=1"
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
             },
-            enabled = code.length == 6 && !busy,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(99.dp)
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(99.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = VisperInk),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
         ) {
-            Text(if (busy) "Pairing…" else "Connect Phone")
+            Text("Sign in with Google", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(Modifier.height(14.dp))
+        TextButton(onClick = { showBackupCode = !showBackupCode }) {
+            Text(
+                if (showBackupCode) "Hide 6-digit pairing code" else "Backup: Pair with 6-digit code",
+                fontSize = 13.sp,
+                color = VisperInk.copy(alpha = 0.75f)
+            )
+        }
+
+        if (showBackupCode) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = server, onValueChange = { server = it },
+                label = { Text("Server URL") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = code, onValueChange = { if (it.length <= 6) code = it.filter(Char::isDigit) },
+                label = { Text("6-digit Pairing Code") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Color(0xFFCC4460), fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = {
+                    busy = true; error = null
+                    prefs.serverUrl = server
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                api.exchangePairingCode(code, "Android Phone", "android")
+                            }
+                            onPaired()
+                        } catch (e: Exception) {
+                            error = e.message
+                        } finally { busy = false }
+                    }
+                },
+                enabled = code.length == 6 && !busy,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(99.dp)
+            ) {
+                Text(if (busy) "Pairing…" else "Connect with Code")
+            }
         }
     }
 }

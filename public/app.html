@@ -714,6 +714,29 @@ async function ensureFirebaseAuth(cfg) {
   return { auth: firebaseAuthInst, mod: firebaseAuthMod };
 }
 
+const IS_MOBILE_AUTH = new URLSearchParams(location.search).get('mobile_auth') === '1';
+
+async function completeMobileAppHandoff() {
+  try {
+    const res = await api('/api/devices/mint-self', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_type: 'android', device_name: 'Android Phone' }),
+    });
+    const deepLink = `medha://auth?token=${encodeURIComponent(res.token)}&name=${encodeURIComponent(res.deviceName)}&server=${encodeURIComponent(res.serverUrl)}`;
+    location.href = deepLink;
+    document.getElementById('login-view').classList.remove('hidden');
+    document.getElementById('app-shell').classList.add('hidden');
+    const errBox = document.getElementById('login-error');
+    errBox.style.borderColor = 'rgba(61,163,125,0.5)';
+    errBox.style.color = '#1f6f54';
+    errBox.innerHTML = `Signed in! Opening Medhā app… <a href="${deepLink}" style="font-weight:700;text-decoration:underline;">Tap here if it didn’t open automatically</a>.`;
+    errBox.classList.remove('hidden');
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 async function exchangeFirebaseUser(fbUser) {
   const idToken = await fbUser.getIdToken(true);
   const res = await api('/auth/firebase', {
@@ -721,6 +744,10 @@ async function exchangeFirebaseUser(fbUser) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
   });
+  if (IS_MOBILE_AUTH) {
+    await completeMobileAppHandoff();
+    return;
+  }
   showApp(res.user);
   toast('Signed in with Google');
 }
@@ -798,6 +825,10 @@ async function boot() {
         }
       }
       document.getElementById('login-view').classList.remove('hidden');
+      return;
+    }
+    if (IS_MOBILE_AUTH) {
+      await completeMobileAppHandoff();
       return;
     }
     showApp(me.user);

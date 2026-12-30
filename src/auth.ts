@@ -532,6 +532,34 @@ export function buildDeviceRouter(): Router {
   const r = express.Router()
   r.use(express.json({ limit: '64kb' }))
 
+  // Mint a device token directly from an already Google-authenticated browser session
+  // (used by the native Android app's "Sign in with Google" deep-link flow).
+  r.post('/mint-self', requireAppAuth, async (req, res) => {
+    const body = (req.body || {}) as { device_name?: string; device_type?: string }
+    const deviceType = String(body.device_type || 'android').slice(0, 32)
+    const deviceName = String(body.device_name || (deviceType === 'wearos' ? 'Galaxy Watch Ultra' : 'Android Phone')).slice(0, 80)
+    try {
+      const rawToken = `mdh_${randomBytes(32).toString('hex')}`
+      const tokenHash = hashDeviceToken(rawToken)
+      const tokenPrefix = rawToken.slice(0, 12)
+      const deviceId = randomUUID()
+      await queryDb(
+        `INSERT INTO device_tokens (id, name, device_type, token_hash, token_prefix)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [deviceId, deviceName, deviceType, tokenHash, tokenPrefix]
+      )
+      res.json({
+        token: rawToken,
+        deviceId,
+        deviceName,
+        deviceType,
+        serverUrl: getAppPublicUrl(req),
+      })
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message })
+    }
+  })
+
   // Generate a 6-digit pairing code (authenticated user or paired mobile phone can generate one for a watch).
   r.post('/pair-code', requireAppAuth, async (req, res) => {
     const body = (req.body || {}) as { device_type?: string; device_name?: string }
