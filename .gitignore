@@ -22,3 +22,14 @@ coverage/
 
 # Operator-only DB inspection scripts (keep out of public repo)
 check_*.mjs
+
+# Built APKs & local audio storage fallback
+dist-apks/
+data/
+
+# Android / Gradle build outputs
+android/.gradle/
+android/local.properties
+android/**/build/
+android/*.iml
+

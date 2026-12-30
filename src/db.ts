@@ -62,6 +62,140 @@ CREATE TABLE IF NOT EXISTS mcp_settings (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by  TEXT
 );
+
+-- ── Medhā Voice Recorder, Auth, Devices, Hermes Agent & Skills ───────
+
+CREATE TABLE IF NOT EXISTS app_users (
+  id             TEXT PRIMARY KEY,
+  google_sub     TEXT UNIQUE,
+  email          TEXT UNIQUE NOT NULL,
+  name           TEXT,
+  avatar_url     TEXT,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_login_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS device_tokens (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  device_type   TEXT NOT NULL,
+  token_hash    TEXT UNIQUE NOT NULL,
+  token_prefix  TEXT NOT NULL,
+  last_used_at  TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at    TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS pairing_codes (
+  code         TEXT PRIMARY KEY,
+  device_type  TEXT NOT NULL,
+  device_name  TEXT,
+  expires_at   TIMESTAMPTZ NOT NULL,
+  consumed_at  TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS voice_notes (
+  id                 TEXT PRIMARY KEY,
+  title              TEXT NOT NULL DEFAULT 'Untitled Recording',
+  status             TEXT NOT NULL DEFAULT 'recording',
+  source             TEXT NOT NULL DEFAULT 'wearos',
+  mode               TEXT NOT NULL DEFAULT 'note',
+  duration_sec       INT NOT NULL DEFAULT 0,
+  audio_key          TEXT,
+  audio_mime         TEXT,
+  audio_bytes        BIGINT DEFAULT 0,
+  raw_transcript     TEXT DEFAULT '',
+  polished_text      TEXT DEFAULT '',
+  summary            TEXT DEFAULT '',
+  category           TEXT DEFAULT 'Personal',
+  tags               TEXT[] DEFAULT '{}',
+  entities           TEXT[] DEFAULT '{}',
+  sentiment          TEXT DEFAULT 'neutral',
+  chapters_json      JSONB DEFAULT '[]'::jsonb,
+  metadata_json      JSONB DEFAULT '{}'::jsonb,
+  agent_reply        TEXT,
+  telegram_notified  BOOLEAN DEFAULT FALSE,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS voice_notes_created_idx  ON voice_notes (created_at DESC);
+CREATE INDEX IF NOT EXISTS voice_notes_category_idx ON voice_notes (category);
+
+CREATE TABLE IF NOT EXISTS audio_chunks (
+  id               BIGSERIAL PRIMARY KEY,
+  note_id          TEXT NOT NULL REFERENCES voice_notes(id) ON DELETE CASCADE,
+  seq              INT NOT NULL,
+  storage_key      TEXT NOT NULL,
+  mime_type        TEXT NOT NULL,
+  duration_sec     INT DEFAULT 0,
+  byte_size        BIGINT DEFAULT 0,
+  transcript_text  TEXT DEFAULT '',
+  status           TEXT NOT NULL DEFAULT 'uploaded',
+  error_message    TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(note_id, seq)
+);
+CREATE INDEX IF NOT EXISTS audio_chunks_note_seq_idx ON audio_chunks (note_id, seq);
+
+CREATE TABLE IF NOT EXISTS note_bookmarks (
+  id          BIGSERIAL PRIMARY KEY,
+  note_id     TEXT NOT NULL REFERENCES voice_notes(id) ON DELETE CASCADE,
+  offset_sec  INT NOT NULL,
+  label       TEXT NOT NULL DEFAULT 'Highlight',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS note_bookmarks_note_idx ON note_bookmarks (note_id, offset_sec);
+
+CREATE TABLE IF NOT EXISTS action_items (
+  id            BIGSERIAL PRIMARY KEY,
+  note_id       TEXT REFERENCES voice_notes(id) ON DELETE SET NULL,
+  text          TEXT NOT NULL,
+  completed     BOOLEAN NOT NULL DEFAULT FALSE,
+  due_date      TEXT,
+  priority      TEXT DEFAULT 'normal',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS action_items_open_idx ON action_items (completed, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS note_embeddings (
+  note_id     TEXT PRIMARY KEY REFERENCES voice_notes(id) ON DELETE CASCADE,
+  model       TEXT NOT NULL,
+  embedding   DOUBLE PRECISION[] NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS agent_threads (
+  id          TEXT PRIMARY KEY,
+  title       TEXT NOT NULL DEFAULT 'New Conversation',
+  model       TEXT,
+  source      TEXT DEFAULT 'web',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS agent_messages (
+  id               BIGSERIAL PRIMARY KEY,
+  thread_id        TEXT NOT NULL REFERENCES agent_threads(id) ON DELETE CASCADE,
+  role             TEXT NOT NULL,
+  content          TEXT NOT NULL,
+  tool_calls_json  JSONB,
+  media_json       JSONB,
+  source           TEXT DEFAULT 'web',
+  telegram_msg_id  BIGINT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_messages_thread_idx ON agent_messages (thread_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS agent_skills (
+  slug         TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  description  TEXT NOT NULL,
+  prompt_md    TEXT NOT NULL,
+  enabled      BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `
 
 let pool: Pool | null = null
@@ -118,6 +252,18 @@ export function ensureDbReady(): Promise<void> {
     bootPromise = null
   })
   return bootPromise
+}
+
+export async function queryDb<T = Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = []
+): Promise<{ rows: T[]; rowCount: number }> {
+  await ensureDbReady()
+  if (!pool || !ready) {
+    throw new Error('Database not configured or unreachable (set DATABASE_URL)')
+  }
+  const r = await pool.query(sql, params)
+  return { rows: r.rows as T[], rowCount: r.rowCount ?? 0 }
 }
 
 export interface CallRecord {

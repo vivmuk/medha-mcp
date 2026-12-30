@@ -1,6 +1,7 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import { existsSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -8,10 +9,17 @@ import { buildServer } from '../server.js';
 import { logMcpHttpCall } from '../logging.js';
 import { setActiveToolPrefs } from '../tool-descriptions.js';
 import { getEffectiveToolPrefs } from '../presets-runtime.js';
-import { ensureDbReady } from '../db.js';
+import { dbPool, ensureDbReady } from '../db.js';
 import { buildAdminRouter } from '../admin.js';
 import { VeniceClient } from '../venice-client.js';
 import { loadConfig } from '../config.js';
+import { buildAuthRouter, buildDeviceRouter, isGoogleOAuthConfigured } from '../auth.js';
+import { isS3Configured } from '../storage.js';
+import { buildVoiceRouters } from '../voice/routes.js';
+import { buildAgentRouters } from '../agent/routes.js';
+import { buildTelegramRouter } from '../telegram/routes.js';
+import { isTelegramConfigured } from '../telegram/bot.js';
+import { ensureSkillsSeeded } from '../agent/skills.js';
 const DEFAULT_MAX_HTTP_SESSIONS = 100;
 const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
 const MIN_EXPOSED_AUTH_TOKEN_LENGTH = 16;
@@ -74,12 +82,16 @@ function closeTransport(transport) {
  */
 export async function runHttp(opts = {}) {
     const app = express();
+    app.set('trust proxy', 1);
+    app.use(cookieParser());
     app.use(express.json({ limit: '10mb' }));
     const sessions = new Map();
     const maxSessions = parsePositiveInt(process.env.VENICE_MCP_MAX_SESSIONS, DEFAULT_MAX_HTTP_SESSIONS);
     const sessionTtlMs = parsePositiveInt(process.env.VENICE_MCP_SESSION_TTL_MS, DEFAULT_SESSION_TTL_MS);
-    // Boot DB lazily (don't delay listener if DATABASE_URL not set).
-    void ensureDbReady().catch((err) => {
+    // Boot DB & seed default Hermes skills lazily (don't delay listener if DATABASE_URL not set).
+    void ensureDbReady()
+        .then(() => ensureSkillsSeeded())
+        .catch((err) => {
         // eslint-disable-next-line no-console
         console.error('[venice-mcp] ensureDbReady failed:', err);
     });
@@ -92,13 +104,56 @@ export async function runHttp(opts = {}) {
             }
         }
     };
-    app.get('/healthz', (_req, res) => res.json({ ok: true, name: '@veniceai/mcp-server' }));
+    app.get('/healthz', (_req, res) => res.json({
+        ok: true,
+        name: 'medha',
+        version: '1.0.0',
+        dbReady: dbPool() != null,
+        s3Ready: isS3Configured(),
+        googleAuthReady: isGoogleOAuthConfigured(),
+        telegramReady: isTelegramConfigured(),
+    }));
+    const cfg = loadConfig();
+    const veniceClient = new VeniceClient(cfg);
+    // ─── Auth, Devices, Voice Notes, Hermes Agent, Skills, Telegram ───
+    app.use('/auth', buildAuthRouter());
+    app.use('/api/devices', buildDeviceRouter());
+    const { recordingsRouter, notesRouter, actionItemsRouter } = buildVoiceRouters(veniceClient, cfg);
+    app.use('/api/recordings', recordingsRouter);
+    app.use('/api/notes', notesRouter);
+    app.use('/api/action-items', actionItemsRouter);
+    const { agentRouter, skillsRouter } = buildAgentRouters(veniceClient, cfg);
+    app.use('/api/agent', agentRouter);
+    app.use('/api/skills', skillsRouter);
+    app.use('/api/telegram', buildTelegramRouter(veniceClient, cfg));
+    // ─── APK downloads (serves local dist-apks/ if present, else GitHub Release) ───
+    app.get('/downloads/:filename', (req, res) => {
+        const allowed = new Set(['medha-wear.apk', 'medha-mobile.apk']);
+        const filename = req.params.filename;
+        if (!allowed.has(filename)) {
+            res.status(404).json({ error: 'Unknown download artifact.' });
+            return;
+        }
+        const localFile = join(resolve(process.env.MEDHA_APK_DIR || './dist-apks'), filename);
+        if (existsSync(localFile) && statSync(localFile).isFile()) {
+            res.download(localFile, filename);
+            return;
+        }
+        const repo = process.env.MEDHA_RELEASE_REPO || 'vivmuk/medha-mcp';
+        res.redirect(302, `https://github.com/${repo}/releases/latest/download/${filename}`);
+    });
     // ─── /admin  ──────────────────────────────────────────────
     // REST API (admin/*.ts) and SPA (public/index.html + assets).
-    const adminClient = new VeniceClient(loadConfig());
-    app.use('/admin/api', buildAdminRouter(adminClient));
-    const publicDir = process.env.MEDHA_PUBLIC_DIR || '/app/public';
+    app.use('/admin/api', buildAdminRouter(veniceClient));
+    const publicDir = process.env.MEDHA_PUBLIC_DIR || resolve('./public');
     const indexPath = join(publicDir, 'index.html');
+    const appPath = join(publicDir, 'app.html');
+    if (existsSync(appPath) && statSync(appPath).isFile()) {
+        app.get('/', (_req, res) => res.sendFile(appPath));
+    }
+    else {
+        app.get('/', (_req, res) => res.redirect(302, '/admin'));
+    }
     if (existsSync(indexPath) && statSync(indexPath).isFile()) {
         app.use('/admin/assets', express.static(join(publicDir, 'assets'), { maxAge: '1h' }));
         app.get('/admin', (_req, res) => res.sendFile(indexPath));

@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Medhā · Voice Memory & Hermes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --foreground: #1a3a52;
+    --ink-2: #435c70;
+    --ink-3: #6a8093;
+    --teal: #5b9ec0;
+    --teal-l: #dff0f6;
+    --lavender: #c98fbd;
+    --purple: #8b6ec4;
+    --purple-l: #f1eafb;
+    --pink: #d878a8;
+    --pink-l: #fbeaf2;
+    --emerald: #3da37d;
+    --emerald-l: #e4f6ee;
+    --amber: #c98b2c;
+    --amber-l: #fcf2e0;
+    --rose: #cc5c72;
+    --rose-l: #fbe9ed;
+    --bg: linear-gradient(180deg, #e8f4f8 0%, #f1ecf8 55%, #f8e8f0 100%);
+    --card: rgba(255, 255, 255, 0.80);
+    --card-border: rgba(255, 255, 255, 0.85);
+    --shadow: 0 8px 30px rgba(91, 134, 173, 0.14);
+    --radius: 24px;
+    --radius-sm: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100dvh;
+    color: var(--foreground);
+    background: var(--bg);
+    background-attachment: fixed;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(700px 500px at 12% 8%, rgba(168, 213, 226, 0.55), transparent 65%),
+      radial-gradient(650px 480px at 90% 18%, rgba(212, 165, 199, 0.42), transparent 65%),
+      radial-gradient(600px 500px at 50% 92%, rgba(177, 156, 217, 0.32), transparent 70%);
+  }
+  h1, h2, h3, h4 {
+    font-family: 'Montserrat', 'Outfit', sans-serif;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  a { color: var(--purple); text-decoration: none; }
+  button, input, textarea, select { font-family: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+
+  .glass {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+  }
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .gradient-text {
+    background: linear-gradient(135deg, #2d7da3 0%, #7d59c0 55%, #cf6296 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ── Layout ──────────────────────────────────── */
+  .app-header {
+    position: sticky; top: 0; z-index: 30;
+    padding: 10px 18px;
+  }
+  .header-inner {
+    max-width: 980px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: none; padding: 0; color: var(--foreground);
+  }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, #5b9ec0 0%, #8b6ec4 55%, #d878a8 100%);
+    color: white; font-weight: 800; font-size: 16px;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 12px rgba(139, 110, 196, 0.3);
+  }
+  .brand-title { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 17px; }
+  .brand-sub { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+
+  .top-nav {
+    display: flex; gap: 4px; align-items: center;
+    background: rgba(255,255,255,0.65); padding: 4px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.9);
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--ink-2);
+    padding: 7px 14px; border-radius: 99px; font-size: 13.5px; font-weight: 600;
+    transition: all 0.18s ease;
+  }
+  .nav-btn:hover { color: var(--foreground); background: rgba(255,255,255,0.6); }
+  .nav-btn.active {
+    background: linear-gradient(135deg, #5b9ec0, #8b6ec4);
+    color: white; box-shadow: 0 3px 10px rgba(139, 110, 196, 0.25);
+  }
+
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 99px; padding: 4px 10px 4px 5px; font-size: 12.5px; color: var(--ink-2);
+  }
+  .user-pill img, .user-avatar-fallback {
+    width: 24px; height: 24px; border-radius: 99px; object-fit: cover;
+  }
+  .user-avatar-fallback {
+    background: linear-gradient(135deg, #5b9ec0, #d878a8); color: white;
+    display: grid; place-items: center; font-weight: 700; font-size: 11px;
+  }
+  .signout-btn {
+    border: none; background: none; color: var(--ink-3); font-size: 12px; font-weight: 600; padding: 2px 6px;
+  }
+  .signout-btn:hover { color: var(--rose); }
+
+  main.container {
+    max-width: 980px; margin: 0 auto; padding: 20px 16px 96px;
+  }
+
+  /* Mobile bottom nav */
+  .bottom-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.95);
+    justify-content: space-around;
+  }
+  .bottom-nav .nav-btn { font-size: 11.5px; padding: 7px 10px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  @media (max-width: 760px) {
+    .top-nav { display: none; }
+    .bottom-nav { display: flex; }
+  }
+
+  /* ── Buttons / Inputs / Pills ────────────────── */
+  .btn {
+    border: none; border-radius: 99px; padding: 10px 18px;
+    font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.12s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #4b94b8 0%, #8362c4 100%);
+    color: white; box-shadow: 0 6px 18px rgba(107, 98, 196, 0.28);
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.88); color: var(--foreground);
+    border: 1px solid rgba(26,58,82,0.12);
+  }
+  .btn-danger {
+    background: var(--rose-l); color: var(--rose); border: 1px solid rgba(204,92,114,0.25);
+  }
+  .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+
+  .input, textarea.input, select.input {
+    width: 100%; border-radius: 14px; border: 1px solid rgba(26,58,82,0.14);
+    background: rgba(255,255,255,0.88); color: var(--foreground);
+    padding: 10px 14px; font-size: 15px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(139, 110, 196, 0.15); }
+  textarea.input { resize: vertical; min-height: 110px; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    border: 1px solid transparent; background: rgba(255,255,255,0.75); color: var(--ink-2);
+  }
+  .chip.active { background: var(--purple); color: white; }
+  .chip-cat-Meeting { background: #e3f0fa; color: #2a6592; }
+  .chip-cat-Idea { background: #f2e8fb; color: #6c43a8; }
+  .chip-cat-Journal { background: #fceaf3; color: #a14170; }
+  .chip-cat-Task { background: #fcf1de; color: #9c6817; }
+  .chip-cat-Conversation { background: #e4f5ee; color: #287559; }
+  .chip-cat-Research { background: #e8ecfc; color: #3d4fa6; }
+  .chip-cat-Health { background: #e6f7f0; color: #227a5f; }
+  .chip-cat-Personal { background: #eff3f7; color: #435c70; }
+
+  .dot-positive { background: #2eb885; }
+  .dot-neutral { background: #9eb0c0; }
+  .dot-negative { background: #de637c; }
+  .sent-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+
+  /* ── Login Screen ────────────────────────────── */
+  .login-wrap {
+    min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+  }
+  .login-card {
+    max-width: 460px; width: 100%; padding: 36px 32px; text-align: center;
+  }
+  .login-logo {
+    width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 22px;
+    background: linear-gradient(135deg, #5b9ec0 0%, #8b6ec4 55%, #d878a8 100%);
+    color: white; font-family: 'Montserrat', sans-serif; font-size: 32px; font-weight: 800;
+    display: grid; place-items: center;
+    box-shadow: 0 12px 30px rgba(139,110,196,0.32);
+  }
+  .feature-pills {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 18px 0 24px;
+  }
+  .google-btn {
+    width: 100%; justify-content: center; padding: 13px 20px; font-size: 15px;
+    background: white; color: #1f2937; border: 1px solid rgba(26,58,82,0.14);
+    box-shadow: 0 4px 14px rgba(26,58,82,0.08);
+  }
+  .setup-note {
+    margin-top: 18px; text-align: left; padding: 12px 14px; border-radius: 14px;
+    background: rgba(255,255,255,0.65); border: 1px dashed rgba(139,110,196,0.4);
+    font-size: 12.5px; color: var(--ink-2);
+  }
+
+  /* ── Timeline & Calendar ─────────────────────── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;
+  }
+  @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-tile { padding: 14px 16px; text-align: center; }
+  .stat-val { font-family: 'Montserrat', sans-serif; font-size: 24px; font-weight: 800; }
+  .stat-lbl { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  @media (max-width: 720px) { .cal-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 500px) { .cal-grid { grid-template-columns: repeat(2, 1fr); } }
+  .cal-month-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 4px; border: none; padding: 0; font-size: 9px;
+    background: rgba(255,255,255,0.68); border: 1px solid rgba(91,158,192,0.18);
+  }
+  .cal-cell.lvl-1 { background: #b8dfec; border-color: transparent; }
+  .cal-cell.lvl-2 { background: #6cb8d2; border-color: transparent; }
+  .cal-cell.lvl-3 { background: #9b80d4; border-color: transparent; }
+  .cal-cell.lvl-4 { background: #d65f99; border-color: transparent; }
+  .cal-cell.empty { background: transparent; border: none; pointer-events: none; }
+  .cal-cell.today { outline: 2px solid var(--foreground); outline-offset: 1px; }
+
+  .note-card {
+    padding: 18px 20px; margin-bottom: 14px; transition: transform 0.14s ease, box-shadow 0.18s ease;
+    cursor: pointer;
+  }
+  .note-card:hover { transform: translateY(-1px); box-shadow: 0 12px 34px rgba(91,134,173,0.19); }
+  .note-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12.5px; color: var(--ink-3); margin-bottom: 8px;
+  }
+  .note-title { font-size: 18px; font-weight: 700; color: var(--foreground); margin-bottom: 6px; }
+  .note-summary { color: var(--ink-2); font-size: 14.5px; margin: 0 0 10px; }
+  .note-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* ── Recorder ────────────────────────────────── */
+  .rec-hero { padding: 32px 24px; text-align: center; }
+  .rec-orb {
+    width: 124px; height: 124px; border-radius: 99px; border: none;
+    background: linear-gradient(135deg, #5b9ec0 0%, #8b6ec4 55%, #d878a8 100%);
+    color: white; font-size: 16px; font-weight: 700;
+    display: inline-grid; place-items: center;
+    box-shadow: 0 14px 36px rgba(139,110,196,0.34);
+    transition: transform 0.15s ease;
+  }
+  .rec-orb.recording {
+    background: linear-gradient(135deg, #dc4e6b 0%, #d878a8 100%);
+    animation: pulse-orb 1.5s infinite ease-in-out;
+  }
+  @keyframes pulse-orb {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 78, 107, 0.45), 0 14px 36px rgba(220, 78, 107, 0.3); transform: scale(1); }
+    50% { box-shadow: 0 0 0 22px rgba(220, 78, 107, 0), 0 14px 36px rgba(220, 78, 107, 0.4); transform: scale(1.04); }
+  }
+  .rec-timer { font-family: 'Montserrat', sans-serif; font-size: 32px; font-weight: 800; margin-top: 14px; font-variant-numeric: tabular-nums; }
+
+  /* ── Hermes Agent Chat ───────────────────────── */
+  .agent-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; min-height: 540px; }
+  @media (max-width: 760px) { .agent-layout { grid-template-columns: 1fr; } }
+  .thread-list { padding: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; }
+  .thread-item {
+    text-align: left; border: none; background: transparent; padding: 9px 12px; border-radius: 12px;
+    color: var(--ink-2); font-size: 13px; font-weight: 500;
+  }
+  .thread-item:hover { background: rgba(255,255,255,0.7); }
+  .thread-item.active { background: var(--purple-l); color: var(--purple); font-weight: 600; }
+  .chat-panel { display: flex; flex-direction: column; padding: 16px; min-height: 540px; }
+  .chat-messages { flex: 1; overflow-y: auto; max-height: 440px; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; margin-bottom: 12px; }
+  .bubble { padding: 12px 15px; border-radius: 18px; max-width: 88%; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; }
+  .bubble-user { align-self: flex-end; background: linear-gradient(135deg, #4b94b8, #8362c4); color: white; border-bottom-right-radius: 6px; }
+  .bubble-assistant { align-self: flex-start; background: rgba(255,255,255,0.92); border: 1px solid rgba(26,58,82,0.08); border-bottom-left-radius: 6px; color: var(--foreground); }
+  .tool-trace { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .tool-pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--teal-l); color: #245f82; font-weight: 600; }
+  .tool-pill.err { background: var(--rose-l); color: var(--rose); }
+  .media-img { max-width: 100%; border-radius: 14px; margin-top: 8px; border: 1px solid rgba(26,58,82,0.1); }
+
+  /* ── Modal ───────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(26, 58, 82, 0.34);
+    backdrop-filter: blur(6px);
+    display: none; place-items: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal-box {
+    max-width: 760px; width: 100%; max-height: 88dvh; overflow-y: auto;
+    background: rgba(252, 250, 255, 0.96); border: 1px solid white; border-radius: 26px;
+    padding: 24px; box-shadow: 0 24px 60px rgba(26,58,82,0.24);
+  }
+
+  .pair-code-display {
+    font-family: 'Montserrat', monospace; font-size: 42px; font-weight: 800; letter-spacing: 0.22em;
+    text-align: center; padding: 18px; border-radius: 18px;
+    background: linear-gradient(135deg, #dff0f6, #f1eafb); color: var(--foreground);
+    margin: 12px 0;
+  }
+
+  .task-row {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+    background: rgba(255,255,255,0.75); border-radius: 14px; margin-bottom: 8px;
+  }
+  .task-row.done span.task-text { text-decoration: line-through; color: var(--ink-3); }
+
+  .toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 90;
+    background: #1a3a52; color: white; padding: 10px 18px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(26,58,82,0.28);
+    display: none;
+  }
+  .toast.show { display: block; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .section-gap { margin-top: 16px; }
+  .muted { color: var(--ink-3); font-size: 13px; }
+  code.inline {
+    background: rgba(139,110,196,0.12); color: #5b3da1; padding: 2px 6px; border-radius: 6px;
+    font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ── Login View ────────────────────────────────────────── -->
+<div id="login-view" class="login-wrap hidden">
+  <div class="card login-card">
+    <div class="login-logo">मे</div>
+    <h1 class="gradient-text" style="font-size:30px;">Medhā</h1>
+    <p class="muted" style="margin:8px 0 0;font-size:15px;">Your personal Voice Memory, Galaxy Watch Ultra recorder &amp; Hermes Agent.</p>
+    <div class="feature-pills">
+      <span class="chip">⌚ 1-Hr Wear OS Recorder</span>
+      <span class="chip">🎙 Venice Whisper STT</span>
+      <span class="chip">🧠 Hermes + 31 Venice Tools</span>
+      <span class="chip">✈ Telegram Sync</span>
+    </div>
+
+    <div id="login-error" class="setup-note hidden" style="border-color:rgba(204,92,114,0.5);color:#9f2c43;margin-bottom:14px;"></div>
+
+    <a id="google-login-btn" href="/auth/google" class="btn google-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.4H12v4.6h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9Z"/></svg>
+      Sign in with Google
+    </a>
+
+    <div id="oauth-pending-box" class="setup-note hidden">
+      <strong>Google OAuth not configured yet on Railway.</strong><br/>
+      Add <code class="inline">GOOGLE_CLIENT_ID</code> and <code class="inline">GOOGLE_CLIENT_SECRET</code> in Railway to enable Google Sign-In.<br/>
+      In the meantime, unlock with your operator token (<code class="inline">ADMIN_TOKEN</code>):
+      <div class="row" style="margin-top:10px;flex-wrap:nowrap;">
+        <input id="admin-token-input" type="password" class="input" placeholder="Paste ADMIN_TOKEN…" />
+        <button class="btn btn-primary btn-sm" onclick="adminLogin()">Unlock</button>
+      </div>
+    </div>
+
+    <div id="admin-alt-toggle" style="margin-top:14px;">
+      <button class="signout-btn" onclick="document.getElementById('oauth-pending-box').classList.toggle('hidden')">Operator token sign-in</button>
+    </div>
+
+    <p class="muted" style="margin-top:20px;font-size:12px;">
+      Locked to owner: <span id="owner-email-hint">vivmuk@gmail.com</span>
+    </p>
+  </div>
+</div>
+
+<!-- ── Main App Shell ────────────────────────────────────── -->
+<div id="app-shell" class="hidden">
+  <header class="app-header glass">
+    <div class="header-inner">
+      <button class="brand" onclick="switchTab('timeline')">
+        <span class="brand-mark">मे</span>
+        <span style="text-align:left;line-height:1.15;">
+          <span class="brand-title gradient-text" style="display:block;">Medhā</span>
+          <span class="brand-sub">Voice · Hermes · Watch</span>
+        </span>
+      </button>
+
+      <nav class="top-nav" id="top-nav">
+        <button class="nav-btn active" data-tab="timeline" onclick="switchTab('timeline')">Timeline</button>
+        <button class="nav-btn" data-tab="record" onclick="switchTab('record')">Record</button>
+        <button class="nav-btn" data-tab="agent" onclick="switchTab('agent')">Hermes</button>
+        <button class="nav-btn" data-tab="memories" onclick="switchTab('memories')">Memories</button>
+        <button class="nav-btn" data-tab="watch" onclick="switchTab('watch')">Watch &amp; Setup</button>
+      </nav>
+
+      <div class="user-pill">
+        <span id="user-avatar"></span>
+        <span id="user-name" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Owner</span>
+        <button class="signout-btn" onclick="logout()">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: TIMELINE -->
+    <section id="tab-timeline">
+      <div class="stats-grid" id="timeline-stats"></div>
+
+      <div class="card" style="padding:16px 18px;margin-bottom:14px;">
+        <div class="between" style="margin-bottom:10px;">
+          <div class="row" style="flex:1;min-width:200px;">
+            <input id="search-input" class="input" placeholder="Search voice notes, transcripts, people…" style="max-width:360px;" oninput="debouncedLoadNotes()" />
+            <label class="chip" style="cursor:pointer;">
+              <input id="semantic-toggle" type="checkbox" onchange="loadNotes()" /> Semantic
+            </label>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="view-toggle-btn" onclick="toggleTimelineView()">Calendar</button>
+            <a class="btn btn-secondary btn-sm" href="/api/notes/export?format=markdown">Export MD</a>
+          </div>
+        </div>
+        <div class="row" id="category-filters"></div>
+      </div>
+
+      <div id="calendar-view" class="card hidden" style="padding:18px;margin-bottom:16px;"></div>
+      <div id="notes-list"></div>
+    </section>
+
+    <!-- TAB 2: RECORD & NOTE -->
+    <section id="tab-record" class="hidden">
+      <div class="card rec-hero">
+        <p class="muted" style="margin:0 0 8px;">Web quick capture · For screen-off 1-hour recordings use the Galaxy Watch Ultra APK</p>
+        <div class="row" style="justify-content:center;margin-bottom:18px;">
+          <label class="chip active" id="mode-note" onclick="setRecMode('note')">Voice Note</label>
+          <label class="chip" id="mode-meeting" onclick="setRecMode('meeting')">Meeting</label>
+          <label class="chip" id="mode-journal" onclick="setRecMode('journal')">Journal</label>
+          <label class="chip" id="mode-agent" onclick="setRecMode('agent')">Talk to Hermes</label>
+        </div>
+        <button id="rec-btn" class="rec-orb" onclick="toggleBrowserRecord()">Tap to<br/>Record</button>
+        <div id="rec-timer" class="rec-timer">00:00</div>
+        <p id="rec-status" class="muted" style="margin:6px 0 0;">Powered by Venice Whisper + auto-categorization</p>
+      </div>
+
+      <div class="card section-gap" style="padding:20px;">
+        <h3 style="margin-bottom:10px;">Quick Text Note</h3>
+        <input id="quick-title" class="input" placeholder="Optional title…" style="margin-bottom:10px;" />
+        <textarea id="quick-text" class="input" placeholder="Jot down a thought, idea, or meeting note… Venice AI will polish, tag, and extract action items."></textarea>
+        <div class="between" style="margin-top:12px;">
+          <label class="chip" style="cursor:pointer;">
+            <input id="quick-improve" type="checkbox" checked /> Polish &amp; categorize with Venice AI
+          </label>
+          <button class="btn btn-primary" id="save-quick-btn" onclick="saveQuickNote()">Save Note</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HERMES AGENT -->
+    <section id="tab-agent" class="hidden">
+      <div class="agent-layout">
+        <div class="card thread-list">
+          <button class="btn btn-primary btn-sm" style="justify-content:center;margin-bottom:6px;" onclick="startNewThread()">+ New Thread</button>
+          <div id="thread-items"></div>
+        </div>
+
+        <div class="card chat-panel">
+          <div class="between" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(26,58,82,0.08);">
+            <div class="row">
+              <select id="agent-model" class="input" style="width:auto;padding:6px 10px;font-size:13px;">
+                <option value="minimax-m3-preview">minimax-m3-preview (Default)</option>
+                <option value="deepseek-v3.2">deepseek-v3.2</option>
+                <option value="qwen-3-7-max">qwen-3-7-max</option>
+                <option value="venice-uncensored-role-play">venice-uncensored-role-play</option>
+                <option value="gemini-3-1-pro-preview">gemini-3-1-pro-preview</option>
+              </select>
+              <select id="agent-skill" class="input" style="width:auto;padding:6px 10px;font-size:13px;">
+                <option value="">All Skills (auto)</option>
+              </select>
+            </div>
+            <label class="chip" style="cursor:pointer;font-size:11.5px;">
+              <input id="mirror-tg" type="checkbox" checked /> Mirror to Telegram
+            </label>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="muted" style="text-align:center;margin:auto;">
+              Ask Hermes anything — it has all 31 Venice API tools, your voice memory, skills, and Telegram.
+            </div>
+          </div>
+
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="agent-input" class="input" placeholder="Message Hermes (or ask to search notes, generate art, check tasks)…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendAgentMessage();}" />
+            <button id="agent-send-btn" class="btn btn-primary" onclick="sendAgentMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEMORIES & ACTION ITEMS -->
+    <section id="tab-memories" class="hidden">
+      <div class="card" style="padding:20px;margin-bottom:16px;">
+        <h3 style="margin-bottom:6px;">Ask My Voice Notes</h3>
+        <p class="muted" style="margin:0 0 12px;">Semantic RAG over your entire recorded history via Venice Embeddings.</p>
+        <div class="row" style="flex-wrap:nowrap;">
+          <input id="ask-input" class="input" placeholder="e.g. What action items came up about the launch this week?" onkeydown="if(event.key==='Enter')askMemories()" />
+          <button class="btn btn-primary" id="ask-btn" onclick="askMemories()">Ask</button>
+        </div>
+        <div id="ask-result" class="section-gap hidden"></div>
+      </div>
+
+      <div class="card" style="padding:20px;margin-bottom:16px;">
+        <div class="between" style="margin-bottom:10px;">
+          <h3>AI Reflections</h3>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" onclick="runReflection('day')">Today</button>
+            <button class="btn btn-secondary btn-sm" onclick="runReflection('week')">This Week</button>
+            <button class="btn btn-secondary btn-sm" onclick="runReflection('month')">This Month</button>
+          </div>
+        </div>
+        <div id="reflection-result" class="muted">Generate a reflection synthesizing themes, mood, wins, and priorities.</div>
+      </div>
+
+      <div class="card" style="padding:20px;">
+        <div class="between" style="margin-bottom:12px;">
+          <h3>Action Items Inbox</h3>
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="new-task-input" class="input" placeholder="Add action item…" style="padding:6px 10px;font-size:13.5px;width:220px;" onkeydown="if(event.key==='Enter')addActionItem()" />
+            <button class="btn btn-secondary btn-sm" onclick="addActionItem()">Add</button>
+          </div>
+        </div>
+        <div id="action-items-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: WATCH & SETUP -->
+    <section id="tab-watch" class="hidden">
+      <div class="card" style="padding:22px;margin-bottom:16px;">
+        <h2 style="font-size:20px;margin-bottom:6px;">Sideloadable Kotlin APKs</h2>
+        <p class="muted" style="margin:0 0 16px;">Native Android &amp; Wear OS apps compiled with continuous 1-hour screen-off WAV chunk recording, Foreground Service + WakeLock, and offline WorkManager upload queue.</p>
+        <div class="row" style="gap:12px;">
+          <a href="/downloads/medha-wear.apk" class="btn btn-primary">⌚ Download Galaxy Watch Ultra APK</a>
+          <a href="/downloads/medha-mobile.apk" class="btn btn-secondary">📱 Download Android Phone APK</a>
+          <a href="/admin" class="btn btn-secondary">⚙ Venice MCP /admin</a>
+        </div>
+        <div class="setup-note" style="margin-top:14px;">
+          <strong>Galaxy Watch Ultra Sideload Steps:</strong><br/>
+          1. On the watch: Settings → About watch → Software info → tap <em>Software version</em> 7× to enable Developer options.<br/>
+          2. Developer options → enable <strong>ADB debugging</strong> &amp; <strong>Wireless debugging</strong>.<br/>
+          3. On your computer: <code class="inline">adb connect &lt;watch-ip:port&gt;</code> then <code class="inline">adb install -r medha-wear.apk</code> (or use <strong>Wear Installer 2</strong> from your phone).
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px;margin-bottom:16px;">
+        <div class="between">
+          <div>
+            <h3 style="margin-bottom:4px;">Pair Galaxy Watch Ultra / Phone</h3>
+            <p class="muted" style="margin:0;">Generate a 6-digit code and enter it once on your watch or phone app.</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" onclick="generatePairCode('wearos')">+ Pair Watch</button>
+            <button class="btn btn-secondary btn-sm" onclick="generatePairCode('android')">+ Pair Phone</button>
+          </div>
+        </div>
+        <div id="pair-code-box" class="hidden">
+          <div id="pair-code-val" class="pair-code-display">------</div>
+          <p class="muted" style="text-align:center;margin:0;">Expires in 15 minutes · Server: <code class="inline">https://medha.up.railway.app</code></p>
+        </div>
+        <div id="devices-list" style="margin-top:16px;"></div>
+      </div>
+
+      <div class="card" style="padding:22px;margin-bottom:16px;">
+        <div class="between" style="margin-bottom:10px;">
+          <div>
+            <h3 style="margin-bottom:4px;">Telegram Bot Sync</h3>
+            <p id="tg-status-text" class="muted" style="margin:0;">Checking Telegram configuration…</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="registerWebhook()">Register Webhook</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px;">
+        <div class="between" style="margin-bottom:12px;">
+          <div>
+            <h3 style="margin-bottom:4px;">Hermes Skills Registry</h3>
+            <p class="muted" style="margin:0;">Toggle, edit, or add Markdown skills that Hermes loads dynamically.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="openSkillModal()">+ New Skill</button>
+        </div>
+        <div id="skills-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="timeline" onclick="switchTab('timeline')"><span>Timeline</span></button>
+    <button class="nav-btn" data-tab="record" onclick="switchTab('record')"><span>Record</span></button>
+    <button class="nav-btn" data-tab="agent" onclick="switchTab('agent')"><span>Hermes</span></button>
+    <button class="nav-btn" data-tab="memories" onclick="switchTab('memories')"><span>Memories</span></button>
+    <button class="nav-btn" data-tab="watch" onclick="switchTab('watch')"><span>Watch</span></button>
+  </nav>
+</div>
+
+<!-- ── Note Detail Modal ─────────────────────────────────── -->
+<div id="note-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal('note-modal')">
+  <div class="modal-box" id="note-modal-body"></div>
+</div>
+
+<!-- ── Skill Modal ───────────────────────────────────────── -->
+<div id="skill-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal('skill-modal')">
+  <div class="modal-box">
+    <h3 id="skill-modal-title" style="margin-bottom:12px;">Add / Edit Skill</h3>
+    <div style="display:grid;gap:10px;">
+      <input id="sk-slug" class="input" placeholder="slug (e.g. product-critique)" />
+      <input id="sk-name" class="input" placeholder="Display Name" />
+      <input id="sk-desc" class="input" placeholder="Short description (when Hermes should use it)" />
+      <textarea id="sk-prompt" class="input" style="min-height:160px;" placeholder="Markdown instructions for Hermes…"></textarea>
+      <label class="chip" style="width:fit-content;cursor:pointer;"><input id="sk-enabled" type="checkbox" checked /> Enabled</label>
+      <div class="between" style="margin-top:6px;">
+        <button class="btn btn-secondary" onclick="closeModal('skill-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSkill()">Save Skill</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = ['all', 'Meeting', 'Idea', 'Journal', 'Task', 'Conversation', 'Research', 'Health', 'Personal'];
+let activeCategory = 'all';
+let timelineView = 'list';
+let currentThreadId = null;
+let recMode = 'note';
+let mediaRecorder = null;
+let recChunks = [];
+let recTimer = null;
+let recSeconds = 0;
+let searchDebounce = null;
+let cachedNotes = [];
+let cachedMemories = null;
+let cachedSkills = [];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function fmtDur(sec) {
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+}
+function toast(msg, ms = 2800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), ms);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { credentials: 'same-origin', ...opts });
+  const ct = res.headers.get('content-type') || '';
+  const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : await res.text();
+  if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+  return data;
+}
+
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const authErr = params.get('auth_error');
+  if (authErr) {
+    const errBox = document.getElementById('login-error');
+    errBox.textContent = `Sign-in failed: ${authErr.replace(/_/g, ' ')}`;
+    errBox.classList.remove('hidden');
+  }
+  try {
+    const me = await api('/auth/me');
+    if (me.allowedEmail) document.getElementById('owner-email-hint').textContent = me.allowedEmail;
+    if (!me.googleOAuthConfigured) {
+      document.getElementById('oauth-pending-box').classList.remove('hidden');
+      document.getElementById('google-login-btn').classList.add('hidden');
+      document.getElementById('admin-alt-toggle').classList.add('hidden');
+    }
+    if (!me.authenticated) {
+      document.getElementById('login-view').classList.remove('hidden');
+      return;
+    }
+    showApp(me.user);
+  } catch (e) {
+    document.getElementById('login-view').classList.remove('hidden');
+  }
+}
+
+function showApp(user) {
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('user-name').textContent = user?.name || user?.email || 'Owner';
+  const av = document.getElementById('user-avatar');
+  if (user?.avatarUrl) {
+    av.innerHTML = `<img src="${esc(user.avatarUrl)}" alt="" />`;
+  } else {
+    av.innerHTML = `<span class="user-avatar-fallback">${esc((user?.name || 'V')[0].toUpperCase())}</span>`;
+  }
+  renderCategoryFilters();
+  loadTimeline();
+  loadSkills();
+  if (location.hash.startsWith('#note-')) {
+    const noteId = location.hash.slice(6);
+    setTimeout(() => openNoteDetail(noteId), 300);
+  }
+}
+
+async function adminLogin() {
+  const token = document.getElementById('admin-token-input').value.trim();
+  if (!token) return;
+  try {
+    const r = await api('/auth/admin-login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    showApp(r.user);
+    toast('Signed in as operator');
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function logout() {
+  await api('/auth/logout', { method: 'POST' }).catch(() => {});
+  location.href = '/';
+}
+
+function switchTab(tab) {
+  ['timeline','record','agent','memories','watch'].forEach((t) => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  if (tab === 'timeline') loadTimeline();
+  if (tab === 'agent') loadThreads();
+  if (tab === 'memories') loadActionItems();
+  if (tab === 'watch') { loadDevices(); loadTelegramStatus(); loadSkills(); }
+}
+
+// ── Timeline & Calendar ─────────────────────────────────────────
+function renderCategoryFilters() {
+  const wrap = document.getElementById('category-filters');
+  wrap.innerHTML = CATEGORIES.map((c) =>
+    `<button class="chip ${activeCategory === c ? 'active' : ''}" onclick="setCategory('${c}')">${c === 'all' ? 'All' : esc(c)}</button>`
+  ).join('');
+}
+function setCategory(c) {
+  activeCategory = c;
+  renderCategoryFilters();
+  loadNotes();
+}
+function debouncedLoadNotes() {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(loadNotes, 250);
+}
+function toggleTimelineView() {
+  timelineView = timelineView === 'list' ? 'calendar' : 'list';
+  document.getElementById('view-toggle-btn').textContent = timelineView === 'list' ? 'Calendar' : 'List';
+  document.getElementById('calendar-view').classList.toggle('hidden', timelineView !== 'calendar');
+  if (timelineView === 'calendar') renderCalendar();
+}
+
+async function loadTimeline() {
+  try {
+    const [mem] = await Promise.all([api('/api/notes/memories'), loadNotes()]);
+    cachedMemories = mem;
+    const hrs = Math.round((mem.totalDurationSec || 0) / 360) / 10;
+    document.getElementById('timeline-stats').innerHTML = `
+      <div class="card stat-tile"><div class="stat-val gradient-text">${mem.totalNotes}</div><div class="stat-lbl">Recordings</div></div>
+      <div class="card stat-tile"><div class="stat-val" style="color:#3e8ab0;">${hrs}h</div><div class="stat-lbl">Audio Saved</div></div>
+      <div class="card stat-tile"><div class="stat-val" style="color:#8b6ec4;">${mem.streaks.current}</div><div class="stat-lbl">Day Streak</div></div>
+      <div class="card stat-tile"><div class="stat-val" style="color:#d65f99;">${mem.openActionItems}</div><div class="stat-lbl">Open Tasks</div></div>
+    `;
+    if (timelineView === 'calendar') renderCalendar();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function loadNotes() {
+  const q = document.getElementById('search-input').value.trim();
+  const sem = document.getElementById('semantic-toggle').checked ? '1' : '0';
+  const params = new URLSearchParams({ limit: '150' });
+  if (q) params.set('q', q);
+  if (q && sem === '1') params.set('semantic', '1');
+  if (activeCategory !== 'all') params.set('category', activeCategory);
+  try {
+    const data = await api(`/api/notes?${params.toString()}`);
+    cachedNotes = data.notes || [];
+    renderNotes(cachedNotes);
+  } catch (e) {
+    document.getElementById('notes-list').innerHTML = `<div class="card" style="padding:20px;color:var(--rose);">${esc(e.message)}</div>`;
+  }
+}
+
+function renderNotes(notes) {
+  const el = document.getElementById('notes-list');
+  if (!notes.length) {
+    el.innerHTML = `<div class="card" style="padding:36px;text-align:center;">
+      <h3 style="margin-bottom:6px;">No voice notes yet</h3>
+      <p class="muted" style="margin:0 0 16px;">Pair your Galaxy Watch Ultra or tap Record to capture your first note.</p>
+      <button class="btn btn-primary" onclick="switchTab('record')">Record a Note</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML = notes.map((n) => {
+    const dt = new Date(n.created_at).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    const srcIcon = n.source === 'wearos' ? '⌚' : n.source === 'telegram' ? '✈' : n.source === 'android' ? '📱' : n.source === 'hermes' ? '🧠' : '🌐';
+    const tags = (n.tags || []).slice(0, 4).map((t) => `<span class="chip" style="font-size:11px;padding:2px 8px;">#${esc(t)}</span>`).join('');
+    return `
+      <article class="card note-card" onclick="openNoteDetail('${esc(n.id)}')">
+        <div class="note-meta">
+          <span class="row" style="gap:6px;">
+            <span>${srcIcon} ${dt}</span>
+            <span class="sent-dot dot-${esc(n.sentiment || 'neutral')}" title="Mood: ${esc(n.sentiment)}"></span>
+            ${n.duration_sec ? `<span>· ${fmtDur(n.duration_sec)}</span>` : ''}
+            ${n.open_tasks > 0 ? `<span class="chip" style="background:var(--amber-l);color:var(--amber);padding:2px 7px;font-size:11px;">${n.open_tasks} tasks</span>` : ''}
+          </span>
+          <span class="chip chip-cat-${esc(n.category || 'Personal')}">${esc(n.category || 'Personal')}</span>
+        </div>
+        <h3 class="note-title">${esc(n.title || 'Untitled Recording')}</h3>
+        <p class="note-summary">${esc(n.summary || (n.polished_text || n.raw_transcript || '').slice(0, 220))}</p>
+        <div class="note-tags">${tags}${n.audio_key ? `<span class="muted" style="margin-left:auto;font-size:12px;">▶ Audio</span>` : ''}</div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderCalendar() {
+  if (!cachedMemories) return;
+  const year = new Date().getFullYear();
+  const byDay = cachedMemories.byDay || {};
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleString(undefined, { month: 'short' }));
+  document.getElementById('calendar-view').innerHTML = `
+    <div class="between" style="margin-bottom:14px;">
+      <h3 class="gradient-text" style="font-size:20px;">${year} Recording Heatmap</h3>
+      <span class="muted">${cachedMemories.totalDays} active days · Best streak: ${cachedMemories.streaks.longest}d</span>
+    </div>
+    <div class="cal-grid">
+      ${months.map((name, m) => {
+        const firstDow = new Date(year, m, 1).getDay();
+        const dim = new Date(year, m + 1, 0).getDate();
+        let cells = '';
+        for (let i = 0; i < firstDow; i++) cells += `<div class="cal-cell empty"></div>`;
+        let monthCount = 0;
+        for (let d = 1; d <= dim; d++) {
+          const key = `${year}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const cnt = byDay[key] || 0;
+          monthCount += cnt;
+          const lvl = cnt === 0 ? 0 : cnt === 1 ? 1 : cnt === 2 ? 2 : cnt <= 4 ? 3 : 4;
+          cells += `<button class="cal-cell lvl-${lvl} ${key===todayKey?'today':''}" title="${key}: ${cnt} note(s)" onclick="filterByDay('${key}')"></button>`;
+        }
+        return `<div><div class="cal-month-title"><span>${name}</span><span>${monthCount||''}</span></div><div class="cal-days">${cells}</div></div>`;
+      }).join('')}
+    </div>
+  `;
+}
+function filterByDay(key) {
+  const filtered = cachedNotes.filter((n) => new Date(n.created_at).toISOString().slice(0,10) === key);
+  renderNotes(filtered);
+  toast(`Showing ${filtered.length} note(s) on ${key}`);
+}
+
+async function openNoteDetail(id) {
+  try {
+    const data = await api(`/api/notes/${encodeURIComponent(id)}`);
+    const n = data.note;
+    const chapters = Array.isArray(n.chapters_json) ? n.chapters_json : [];
+    const bms = data.bookmarks || [];
+    const items = data.actionItems || [];
+    document.getElementById('note-modal-body').innerHTML = `
+      <div class="between" style="margin-bottom:10px;">
+        <span class="chip chip-cat-${esc(n.category)}">${esc(n.category)} · ${esc(n.source)} · ${fmtDur(n.duration_sec)}</span>
+        <div class="row">
+          <button class="btn btn-danger btn-sm" onclick="deleteNote('${esc(n.id)}')">Delete</button>
+          <button class="btn btn-secondary btn-sm" onclick="closeModal('note-modal')">Close</button>
+        </div>
+      </div>
+      <h2 style="font-size:22px;margin-bottom:8px;">${esc(n.title)}</h2>
+      <p class="muted" style="margin:0 0 14px;">${new Date(n.created_at).toLocaleString()} · Sentiment: ${esc(n.sentiment)}</p>
+      ${n.audio_key ? `<audio id="detail-audio" controls preload="metadata" src="/api/notes/${esc(n.id)}/audio" style="width:100%;margin-bottom:14px;"></audio>` : ''}
+      ${n.summary ? `<div style="background:var(--purple-l);padding:12px 14px;border-radius:14px;margin-bottom:14px;"><strong>Summary:</strong> ${esc(n.summary)}</div>` : ''}
+      ${n.agent_reply ? `<div style="background:var(--teal-l);padding:12px 14px;border-radius:14px;margin-bottom:14px;"><strong>Hermes Reply:</strong><br/>${esc(n.agent_reply)}</div>` : ''}
+      ${(chapters.length || bms.length) ? `
+        <div style="margin-bottom:14px;">
+          <h4 style="margin-bottom:6px;">Chapters &amp; Bookmarks</h4>
+          <div class="row">
+            ${bms.map((b) => `<button class="chip" style="background:var(--amber-l);color:var(--amber);" onclick="seekAudio(${b.offset_sec})">★ ${fmtDur(b.offset_sec)} ${esc(b.label)}</button>`).join('')}
+            ${chapters.map((c) => `<button class="chip" onclick="seekAudio(${c.offset_sec})">${fmtDur(c.offset_sec)} · ${esc(c.title)}</button>`).join('')}
+          </div>
+        </div>` : ''}
+      ${items.length ? `
+        <div style="margin-bottom:14px;">
+          <h4 style="margin-bottom:6px;">Action Items</h4>
+          ${items.map((a) => `
+            <label class="task-row ${a.completed?'done':''}">
+              <input type="checkbox" ${a.completed?'checked':''} onchange="toggleTask(${a.id}, this.checked)" />
+              <span class="task-text">${esc(a.text)}${a.due_date ? ` <span class="muted">(${esc(a.due_date)})</span>` : ''}</span>
+            </label>`).join('')}
+        </div>` : ''}
+      <h4 style="margin-bottom:6px;">Polished Note</h4>
+      <div style="white-space:pre-wrap;background:white;padding:14px;border-radius:14px;border:1px solid rgba(26,58,82,0.08);margin-bottom:14px;">${esc(n.polished_text || n.raw_transcript || '')}</div>
+      ${n.raw_transcript && n.raw_transcript !== n.polished_text ? `
+        <details><summary style="cursor:pointer;font-weight:600;color:var(--ink-2);">Raw Transcript (${data.chunks?.length || 0} chunk(s))</summary>
+        <div style="white-space:pre-wrap;font-size:13.5px;color:var(--ink-2);margin-top:8px;background:rgba(255,255,255,0.7);padding:12px;border-radius:12px;">${esc(n.raw_transcript)}</div></details>` : ''}
+    `;
+    document.getElementById('note-modal').classList.add('open');
+  } catch (e) {
+    toast(e.message);
+  }
+}
+function seekAudio(sec) {
+  const a = document.getElementById('detail-audio');
+  if (a) { a.currentTime = Number(sec || 0); a.play().catch(() => {}); }
+}
+async function deleteNote(id) {
+  if (!confirm('Delete this voice note and its stored audio permanently?')) return;
+  try {
+    await api(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    closeModal('note-modal');
+    toast('Deleted note');
+    loadTimeline();
+  } catch (e) { toast(e.message); }
+}
+
+// ── Quick Browser Recorder & Text Note ──────────────────────────
+function setRecMode(m) {
+  recMode = m;
+  ['note','meeting','journal','agent'].forEach((k) => {
+    document.getElementById(`mode-${k}`).classList.toggle('active', k === m);
+  });
+}
+async function toggleBrowserRecord() {
+  const btn = document.getElementById('rec-btn');
+  const status = document.getElementById('rec-status');
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    clearInterval(recTimer);
+    btn.classList.remove('recording');
+    btn.innerHTML = 'Uploading…';
+    status.textContent = 'Sending to Venice Whisper & summarizing…';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    recSeconds = 0;
+    const mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(recChunks, { type: (mediaRecorder.mimeType || mime || 'audio/webm').split(';')[0] });
+      const fd = new FormData();
+      fd.append('audio', blob, 'web-note.webm');
+      fd.append('source', 'web');
+      fd.append('mode', recMode);
+      fd.append('duration_sec', String(recSeconds));
+      try {
+        const res = await api('/api/recordings/ingest', { method: 'POST', body: fd });
+        toast(recMode === 'agent' ? 'Hermes replied!' : 'Voice note saved!');
+        status.textContent = `Saved: ${res.note?.title || 'Voice Note'}`;
+        if (recMode === 'agent' && res.agentReply) {
+          switchTab('agent');
+          loadThreads();
+        } else {
+          openNoteDetail(res.note.id);
+        }
+      } catch (e) {
+        status.textContent = `Error: ${e.message}`;
+        toast(e.message);
+      } finally {
+        btn.innerHTML = 'Tap to<br/>Record';
+      }
+    };
+    mediaRecorder.start(1000);
+    btn.classList.add('recording');
+    btn.innerHTML = 'Stop &amp;<br/>Save';
+    status.textContent = 'Recording…';
+    recTimer = setInterval(() => {
+      recSeconds += 1;
+      document.getElementById('rec-timer').textContent = fmtDur(recSeconds);
+    }, 1000);
+  } catch (e) {
+    toast('Microphone permission denied or unavailable.');
+  }
+}
+
+async function saveQuickNote() {
+  const title = document.getElementById('quick-title').value.trim();
+  const text = document.getElementById('quick-text').value.trim();
+  const improve = document.getElementById('quick-improve').checked;
+  if (!text) return toast('Write something first.');
+  const btn = document.getElementById('save-quick-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const r = await api('/api/notes', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, text, improve, source: 'web' }),
+    });
+    document.getElementById('quick-title').value = '';
+    document.getElementById('quick-text').value = '';
+    toast(`Saved: ${r.note.title}`);
+    switchTab('timeline');
+  } catch (e) { toast(e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Save Note'; }
+}
+
+// ── Hermes Agent ────────────────────────────────────────────────
+async function loadThreads() {
+  try {
+    const data = await api('/api/agent/threads');
+    const threads = data.threads || [];
+    document.getElementById('thread-items').innerHTML = threads.map((t) =>
+      `<button class="thread-item ${currentThreadId === t.id ? 'active' : ''}" onclick="openThread('${esc(t.id)}')">${esc(t.title || 'Conversation')}</button>`
+    ).join('') || `<div class="muted" style="padding:8px;">No threads yet.</div>`;
+    if (!currentThreadId && threads[0]) openThread(threads[0].id);
+  } catch (e) { toast(e.message); }
+}
+function startNewThread() {
+  currentThreadId = null;
+  document.getElementById('chat-messages').innerHTML = `<div class="muted" style="text-align:center;margin:auto;">Fresh Hermes thread ready. Ask anything!</div>`;
+  document.querySelectorAll('.thread-item').forEach((b) => b.classList.remove('active'));
+}
+async function openThread(id) {
+  currentThreadId = id;
+  try {
+    const data = await api(`/api/agent/threads/${encodeURIComponent(id)}`);
+    renderMessages(data.messages || []);
+    document.querySelectorAll('.thread-item').forEach((b) => b.classList.toggle('active', b.getAttribute('onclick')?.includes(id)));
+  } catch (e) { toast(e.message); }
+}
+function renderMessages(msgs) {
+  const el = document.getElementById('chat-messages');
+  el.innerHTML = msgs.map((m) => {
+    const isUser = m.role === 'user';
+    const tools = Array.isArray(m.tool_calls_json) ? m.tool_calls_json : [];
+    const media = Array.isArray(m.media_json) ? m.media_json : [];
+    const toolHtml = tools.length ? `<div class="tool-trace">${tools.map((t) => `<span class="tool-pill ${t.ok?'':'err'}">⚙ ${esc(t.name)}</span>`).join('')}</div>` : '';
+    const mediaHtml = media.map((x) => {
+      if (x.type === 'image' && x.data) return `<img class="media-img" src="data:${esc(x.mimeType||'image/png')};base64,${x.data}" />`;
+      if (x.type === 'audio' && x.data) return `<audio controls style="width:100%;margin-top:8px;" src="data:${esc(x.mimeType||'audio/mpeg')};base64,${x.data}"></audio>`;
+      if (x.type === 'link' && x.url) return `<div style="margin-top:6px;"><a href="${esc(x.url)}" target="_blank" rel="noopener">↗ ${esc(x.name || x.url)}</a></div>`;
+      return '';
+    }).join('');
+    return `<div class="bubble ${isUser?'bubble-user':'bubble-assistant'}">${toolHtml}${esc(m.content)}${mediaHtml}</div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+async function sendAgentMessage() {
+  const inp = document.getElementById('agent-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  const btn = document.getElementById('agent-send-btn');
+  btn.disabled = true; btn.textContent = '…';
+  const box = document.getElementById('chat-messages');
+  if (box.textContent.includes('ready.') || box.textContent.includes('Ask Hermes')) box.innerHTML = '';
+  box.insertAdjacentHTML('beforeend', `<div class="bubble bubble-user">${esc(msg)}</div>`);
+  box.scrollTop = box.scrollHeight;
+  try {
+    const out = await api('/api/agent/message', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        threadId: currentThreadId || undefined,
+        message: msg,
+        model: document.getElementById('agent-model').value,
+        skillSlug: document.getElementById('agent-skill').value || undefined,
+        mirrorTelegram: document.getElementById('mirror-tg').checked,
+        source: 'web',
+      }),
+    });
+    currentThreadId = out.threadId;
+    await openThread(currentThreadId);
+    loadThreads();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send';
+  }
+}
+
+// ── Memories & Action Items ─────────────────────────────────────
+async function askMemories() {
+  const q = document.getElementById('ask-input').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('ask-btn');
+  btn.disabled = true; btn.textContent = 'Thinking…';
+  try {
+    const res = await api('/api/notes/ask', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    });
+    const out = document.getElementById('ask-result');
+    out.classList.remove('hidden');
+    out.innerHTML = `
+      <div style="background:white;padding:14px 16px;border-radius:16px;white-space:pre-wrap;border:1px solid rgba(26,58,82,0.08);">${esc(res.answer)}</div>
+      <div class="row" style="margin-top:8px;">
+        ${(res.sources||[]).map((s) => `<button class="chip" onclick="openNoteDetail('${esc(s.id)}')">${esc(s.title)}</button>`).join('')}
+      </div>
+    `;
+  } catch (e) { toast(e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Ask'; }
+}
+
+async function runReflection(period) {
+  const el = document.getElementById('reflection-result');
+  el.textContent = `Reflecting on this ${period}…`;
+  try {
+    const res = await api('/api/notes/reflect', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period }),
+    });
+    el.innerHTML = `<div style="white-space:pre-wrap;color:var(--foreground);background:white;padding:14px;border-radius:14px;">${esc(res.reflection)}</div>`;
+  } catch (e) { el.textContent = e.message; }
+}
+
+async function loadActionItems() {
+  try {
+    const data = await api('/api/action-items');
+    const list = data.actionItems || [];
+    document.getElementById('action-items-list').innerHTML = list.map((a) => `
+      <label class="task-row ${a.completed?'done':''}">
+        <input type="checkbox" ${a.completed?'checked':''} onchange="toggleTask(${a.id}, this.checked)" />
+        <span class="task-text" style="flex:1;">
+          ${esc(a.text)}
+          ${a.note_title ? `<span class="muted" style="display:block;font-size:12px;">from ${esc(a.note_title)}</span>` : ''}
+        </span>
+      </label>`).join('') || `<div class="muted">No action items yet.</div>`;
+  } catch (e) { toast(e.message); }
+}
+async function addActionItem() {
+  const inp = document.getElementById('new-task-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  await api('/api/action-items', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  inp.value = '';
+  loadActionItems();
+}
+async function toggleTask(id, completed) {
+  try {
+    await api(`/api/action-items/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ completed }),
+    });
+    loadActionItems();
+  } catch (e) { toast(e.message); }
+}
+
+// ── Watch Pairing, Telegram & Skills ────────────────────────────
+async function generatePairCode(deviceType) {
+  try {
+    const res = await api('/api/devices/pair-code', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_type: deviceType }),
+    });
+    document.getElementById('pair-code-box').classList.remove('hidden');
+    document.getElementById('pair-code-val').textContent = res.code;
+    toast(`Pairing code ready for ${deviceType}`);
+  } catch (e) { toast(e.message); }
+}
+async function loadDevices() {
+  try {
+    const data = await api('/api/devices');
+    const devs = data.devices || [];
+    document.getElementById('devices-list').innerHTML = devs.map((d) => `
+      <div class="between" style="padding:10px 12px;background:rgba(255,255,255,0.75);border-radius:12px;margin-bottom:6px;">
+        <span>${d.device_type === 'wearos' ? '⌚' : '📱'} <strong>${esc(d.name)}</strong> <span class="muted">(${esc(d.token_prefix)}…)${d.revoked_at ? ' · Revoked' : ''}</span></span>
+        ${!d.revoked_at ? `<button class="btn btn-danger btn-sm" onclick="revokeDevice('${esc(d.id)}')">Revoke</button>` : ''}
+      </div>`).join('') || `<div class="muted">No devices paired yet.</div>`;
+  } catch (e) { toast(e.message); }
+}
+async function revokeDevice(id) {
+  await api(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  loadDevices();
+  toast('Device revoked');
+}
+
+async function loadTelegramStatus() {
+  try {
+    const st = await api('/api/telegram/status');
+    const el = document.getElementById('tg-status-text');
+    if (!st.configured) {
+      el.innerHTML = `Not configured yet. Set <code class="inline">TELEGRAM_BOT_TOKEN</code> &amp; <code class="inline">TELEGRAM_ALLOWED_CHAT_ID</code> in Railway.`;
+    } else if (!st.allowedChatIdSet) {
+      el.innerHTML = `Connected as <strong>@${esc(st.bot?.username || 'bot')}</strong>. Message the bot once, then set <code class="inline">TELEGRAM_ALLOWED_CHAT_ID=${esc(st.lastSeenChatId || '&lt;your-id&gt;')}</code>.`;
+    } else {
+      el.innerHTML = `✅ Live as <strong>@${esc(st.bot?.username || 'bot')}</strong> · Locked to chat ID <code class="inline">${esc(st.allowedChatId)}</code>`;
+    }
+  } catch (e) { document.getElementById('tg-status-text').textContent = e.message; }
+}
+async function registerWebhook() {
+  try {
+    const r = await api('/api/telegram/setup-webhook', { method: 'POST' });
+    toast(r.result?.ok ? 'Telegram webhook registered!' : `Failed: ${r.result?.description || 'error'}`);
+  } catch (e) { toast(e.message); }
+}
+
+async function loadSkills() {
+  try {
+    const data = await api('/api/skills');
+    cachedSkills = data.skills || [];
+    const sel = document.getElementById('agent-skill');
+    sel.innerHTML = `<option value="">All Skills (auto)</option>` + cachedSkills.filter((s) => s.enabled).map((s) =>
+      `<option value="${esc(s.slug)}">${esc(s.name)}</option>`
+    ).join('');
+    document.getElementById('skills-list').innerHTML = cachedSkills.map((s) => `
+      <div class="between" style="padding:10px 12px;background:rgba(255,255,255,0.75);border-radius:12px;margin-bottom:8px;">
+        <div style="flex:1;min-width:180px;">
+          <strong>${s.enabled ? '✅' : '⚪'} ${esc(s.name)}</strong> <code class="inline">${esc(s.slug)}</code>
+          <div class="muted">${esc(s.description)}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="openSkillModal('${esc(s.slug)}')">Edit</button>
+      </div>`).join('');
+  } catch (e) { /* DB may be booting */ }
+}
+function openSkillModal(slug) {
+  const s = slug ? cachedSkills.find((x) => x.slug === slug) : null;
+  document.getElementById('sk-slug').value = s?.slug || '';
+  document.getElementById('sk-slug').disabled = Boolean(s);
+  document.getElementById('sk-name').value = s?.name || '';
+  document.getElementById('sk-desc').value = s?.description || '';
+  document.getElementById('sk-prompt').value = s?.prompt_md || '';
+  document.getElementById('sk-enabled').checked = s ? s.enabled : true;
+  document.getElementById('skill-modal').classList.add('open');
+}
+async function saveSkill() {
+  const slug = document.getElementById('sk-slug').value.trim();
+  const body = {
+    slug,
+    name: document.getElementById('sk-name').value.trim(),
+    description: document.getElementById('sk-desc').value.trim(),
+    prompt_md: document.getElementById('sk-prompt').value.trim(),
+    enabled: document.getElementById('sk-enabled').checked,
+  };
+  try {
+    if (document.getElementById('sk-slug').disabled) {
+      await api(`/api/skills/${encodeURIComponent(slug)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } else {
+      await api('/api/skills', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    closeModal('skill-modal');
+    loadSkills();
+    toast('Skill saved');
+  } catch (e) { toast(e.message); }
+}
+
+boot();
+</script>
+</body>
+</html>
