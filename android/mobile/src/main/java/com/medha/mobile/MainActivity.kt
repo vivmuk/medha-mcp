@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.medha.shared.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,33 +62,34 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sin
 
-// ── Medhā Design Tokens (Visper × DesignViv: Swiss Glassmorphism + Warm Luxury, Zero Purple/Blue) ──
-private val InkPrimary = Color(0xFF231B16)
-private val InkSecondary = Color(0xFF55443A)
-private val InkMuted = Color(0xFF867164)
-private val Obsidian = Color(0xFF181310)
-private val Gold = Color(0xFFD9820B)
-private val GoldBright = Color(0xFFFFB800)
-private val GoldSoft = Color(0xFFFEF3DC)
-private val Coral = Color(0xFFE5484D)
-private val Flame = Color(0xFFEE6338)
-private val CoralSoft = Color(0xFFFDEAEA)
-private val Emerald = Color(0xFF0F9D68)
-private val EmeraldSoft = Color(0xFFE2F7EE)
-private val Rose = Color(0xFFCC3F5C)
-private val RoseSoft = Color(0xFFFDE9EE)
-private val GlassSurface = Color(0xEBFFFDF9)
-private val HairlineGold = Color(0x33D9820B)
-private val HairlineSoft = Color(0x1E55443A)
+// ── Medhā Design Tokens: Carbon & Neon Jade (Zero Purple / Zero Blue) ──────────────────────────
+private val CarbonBg = Color(0xFF0C0D0C)
+private val CarbonSurface = Color(0xFF141614)
+private val CarbonCard = Color(0xF0171A17)
+private val CarbonInput = Color(0xFF1D211D)
+private val Obsidian = Color(0xFF090A09)
+private val InkPrimary = Color(0xFFF3F1EC)
+private val Sand = Color(0xFFE8D9C0)
+private val SandSoft = Color(0x1FE8D9C0)
+private val InkMuted = Color(0xFF949A90)
+private val Jade = Color(0xFF22C55E)
+private val JadeBright = Color(0xFF4ADE80)
+private val JadeDeep = Color(0xFF16A34A)
+private val JadeSoft = Color(0x2422C55E)
+private val SignalRed = Color(0xFFEF4444)
+private val SignalRedSoft = Color(0x24EF4444)
+private val HairlineJade = Color(0x3D22C55E)
+private val HairlineSand = Color(0x2AE8D9C0)
+private val HairlineSoft = Color(0x1CF3F1EC)
 
 private val CanvasBgBrush = Brush.verticalGradient(
-    listOf(Color(0xFFFFFDF9), Color(0xFFFDF2E6), Color(0xFFFBEAE6))
+    listOf(Color(0xFF0B0C0B), Color(0xFF111311), Color(0xFF0D0F0D))
 )
 private val BrandAccentBrush = Brush.linearGradient(
-    listOf(Color(0xFFE58A1C), Color(0xFFE5484D))
+    listOf(Jade, JadeDeep)
 )
 private val RecordingBrush = Brush.linearGradient(
-    listOf(Color(0xFFD91E41), Color(0xFFFF5533))
+    listOf(Color(0xFFDC2626), SignalRed)
 )
 
 private enum class MobileTab(val label: String) {
@@ -127,6 +130,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         val initialPrefs = MedhaPrefs(this)
         handleAuthIntent(intent, initialPrefs)
         pairedSignal.value = initialPrefs.isPaired
@@ -137,18 +141,22 @@ class MainActivity : ComponentActivity() {
             val api = remember { MedhaApiClient(prefs) }
             var tab by remember { mutableStateOf(MobileTab.RECORD) }
             val isPaired by pairedSignal
+            val density = LocalDensity.current
+            val imeVisible = WindowInsets.ime.getBottom(density) > 0
 
             MaterialTheme(
-                colorScheme = lightColorScheme(
-                    primary = Gold,
-                    secondary = Emerald,
-                    tertiary = Coral,
-                    background = Color(0xFFFDF2E6),
-                    surface = GlassSurface,
-                    onPrimary = Color.White,
+                colorScheme = darkColorScheme(
+                    primary = Jade,
+                    secondary = Sand,
+                    tertiary = SignalRed,
+                    background = CarbonBg,
+                    surface = CarbonSurface,
+                    surfaceVariant = CarbonInput,
+                    onPrimary = Obsidian,
+                    onSecondary = Obsidian,
                     onBackground = InkPrimary,
                     onSurface = InkPrimary,
-                    outline = HairlineGold
+                    outline = HairlineSand
                 )
             ) {
                 Box(
@@ -156,33 +164,33 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(CanvasBgBrush)
                 ) {
-                    // Ambient radial silk glows matching the web editorial backdrop
+                    // Subtle Carbon & Neon Jade ambient radial glow
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x38FFB84D), Color.Transparent),
-                                center = Offset(size.width * 0.12f, size.height * 0.08f),
+                                colors = listOf(Color(0x2222C55E), Color.Transparent),
+                                center = Offset(size.width * 0.14f, size.height * 0.08f),
                                 radius = size.width * 0.72f
                             ),
-                            center = Offset(size.width * 0.12f, size.height * 0.08f),
+                            center = Offset(size.width * 0.14f, size.height * 0.08f),
                             radius = size.width * 0.72f
                         )
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x28F25C54), Color.Transparent),
-                                center = Offset(size.width * 0.92f, size.height * 0.18f),
-                                radius = size.width * 0.64f
+                                colors = listOf(Color(0x16E8D9C0), Color.Transparent),
+                                center = Offset(size.width * 0.90f, size.height * 0.22f),
+                                radius = size.width * 0.62f
                             ),
-                            center = Offset(size.width * 0.92f, size.height * 0.18f),
-                            radius = size.width * 0.64f
+                            center = Offset(size.width * 0.90f, size.height * 0.22f),
+                            radius = size.width * 0.62f
                         )
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x2216B87A), Color.Transparent),
-                                center = Offset(size.width * 0.50f, size.height * 0.92f),
+                                colors = listOf(Color(0x1622C55E), Color.Transparent),
+                                center = Offset(size.width * 0.50f, size.height * 0.94f),
                                 radius = size.width * 0.68f
                             ),
-                            center = Offset(size.width * 0.50f, size.height * 0.92f),
+                            center = Offset(size.width * 0.50f, size.height * 0.94f),
                             radius = size.width * 0.68f
                         )
                     }
@@ -194,6 +202,7 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .statusBarsPadding()
+                                .imePadding()
                         ) {
                             EditorialTopBar(activeTab = tab)
                             Box(
@@ -202,9 +211,9 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                             ) {
                                 when (tab) {
-                                    MobileTab.RECORD -> MobileRecordScreen(api)
-                                    MobileTab.TIMELINE -> MobileTimelineScreen(prefs, api)
-                                    MobileTab.HERMES -> MobileHermesScreen(api)
+                                    MobileTab.RECORD -> MobileRecordScreen(api, imeVisible)
+                                    MobileTab.TIMELINE -> MobileTimelineScreen(prefs, api, imeVisible)
+                                    MobileTab.HERMES -> MobileHermesScreen(api, imeVisible)
                                     MobileTab.WATCH -> MobileWatchSettingsScreen(prefs, api) {
                                         pairedSignal.value = false
                                     }
@@ -212,15 +221,17 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // Floating frosted pill bottom navigation dock
-                        FloatingBottomDock(
-                            activeTab = tab,
-                            onSelect = { tab = it },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(horizontal = 18.dp, vertical = 12.dp)
-                        )
+                        // Hide floating bottom dock while soft keyboard is open so input is never hidden
+                        if (!imeVisible) {
+                            FloatingBottomDock(
+                                activeTab = tab,
+                                onSelect = { tab = it },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -247,7 +258,7 @@ private fun EditorialTopBar(activeTab: MobileTab) {
                     .size(36.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(Color.Black)
-                    .border(1.dp, Color(0x88FFB800), RoundedCornerShape(11.dp))
+                    .border(1.dp, HairlineJade, RoundedCornerShape(11.dp))
             )
             Column {
                 Text(
@@ -274,19 +285,19 @@ private fun EditorialTopBar(activeTab: MobileTab) {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(99.dp))
-                .background(EmeraldSoft)
-                .border(0.75.dp, Color(0x440F9D68), RoundedCornerShape(99.dp))
+                .background(JadeSoft)
+                .border(0.75.dp, HairlineJade, RoundedCornerShape(99.dp))
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(Emerald))
-            Text("LIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Emerald)
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Jade))
+            Text("LIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = JadeBright)
         }
     }
 }
 
-// ── Floating Frosted Pill Bottom Dock with Bespoke Vector Glyphs ───────────────────────────────
+// ── Floating Carbon Pill Bottom Dock with Bespoke Vector Glyphs ────────────────────────────────
 @Composable
 private fun FloatingBottomDock(
     activeTab: MobileTab,
@@ -296,10 +307,10 @@ private fun FloatingBottomDock(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(14.dp, RoundedCornerShape(99.dp), ambientColor = Color(0x339A5C2A), spotColor = Color(0x339A5C2A))
+            .shadow(16.dp, RoundedCornerShape(99.dp), ambientColor = Color(0x88000000), spotColor = Color(0x88000000))
             .clip(RoundedCornerShape(99.dp))
-            .background(Color(0xF5FFFDF9))
-            .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+            .background(Color(0xF5161916))
+            .border(1.dp, HairlineJade, RoundedCornerShape(99.dp))
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -322,12 +333,12 @@ private fun FloatingBottomDock(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    TabVectorIcon(tab = t, tint = if (selected) Color.White else InkSecondary)
+                    TabVectorIcon(tab = t, tint = if (selected) Obsidian else Sand)
                     Text(
                         text = t.label,
                         fontSize = 11.5.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        color = if (selected) Color.White else InkSecondary,
+                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = if (selected) Obsidian else Sand,
                         maxLines = 1
                     )
                 }
@@ -368,7 +379,6 @@ private fun TabVectorIcon(tab: MobileTab, tint: Color) {
                 drawLine(tint, Offset(w * 0.14f, h * 0.80f), Offset(w * 0.54f, h * 0.80f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
             }
             MobileTab.HERMES -> {
-                // Four-point star spark
                 val cx = w / 2f; val cy = h / 2f
                 drawLine(tint, Offset(cx, h * 0.08f), Offset(cx, h * 0.92f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.08f, cy), Offset(w * 0.92f, cy), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
@@ -383,18 +393,18 @@ private fun TabVectorIcon(tab: MobileTab, tint: Color) {
     }
 }
 
-// ── Reusable Glass Card Wrapper ────────────────────────────────────────────────────────────────
+// ── Reusable Carbon Glass Card Wrapper ─────────────────────────────────────────────────────────
 @Composable
 private fun EditorialCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = GlassSurface,
-    borderColor: Color = HairlineGold,
+    containerColor: Color = CarbonCard,
+    borderColor: Color = HairlineSand,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x229A5C2A), spotColor = Color(0x229A5C2A))
+            .shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x55000000), spotColor = Color(0x55000000))
             .clip(RoundedCornerShape(24.dp))
             .background(containerColor)
             .border(1.dp, borderColor, RoundedCornerShape(24.dp))
@@ -411,11 +421,11 @@ private fun SectionKicker(text: String) {
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
         letterSpacing = 1.4.sp,
-        color = Gold
+        color = JadeBright
     )
 }
 
-// ── Screen 0: Editorial Luxury Sign-In & Pairing ───────────────────────────────────────────────
+// ── Screen 0: Carbon & Neon Jade Sign-In & Pairing ─────────────────────────────────────────────
 @Composable
 private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired: () -> Unit) {
     val ctx = LocalContext.current
@@ -431,13 +441,14 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         EditorialCard(
             modifier = Modifier.fillMaxWidth(),
-            containerColor = Color(0xF2FFFDF9)
+            borderColor = HairlineJade
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -451,7 +462,7 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                         .size(92.dp)
                         .clip(RoundedCornerShape(26.dp))
                         .background(Color.Black)
-                        .border(2.dp, GoldBright, RoundedCornerShape(26.dp))
+                        .border(2.dp, Jade, RoundedCornerShape(26.dp))
                 )
                 Spacer(Modifier.height(16.dp))
                 SectionKicker("PERSONAL VOICE MEMORY")
@@ -460,17 +471,15 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                 Text(
                     "1-Hour Voice Recorder · Galaxy Watch Ultra · Hermes AI",
                     fontSize = 13.sp,
-                    color = InkMuted,
+                    color = Sand.copy(alpha = 0.78f),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(22.dp))
 
-                // Primary: Sign in with Google
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
-                        .shadow(6.dp, RoundedCornerShape(99.dp), ambientColor = Color(0x339A5C2A), spotColor = Color(0x339A5C2A))
                         .clip(RoundedCornerShape(99.dp))
                         .background(BrandAccentBrush)
                         .clickable {
@@ -480,7 +489,7 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Sign in with Google", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Sign in with Google", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = Obsidian)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -488,7 +497,7 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                     Text(
                         if (showBackupCode) "Hide 6-digit pairing code" else "Backup: Pair with 6-digit code",
                         fontSize = 12.5.sp,
-                        color = InkSecondary
+                        color = Sand
                     )
                 }
 
@@ -513,7 +522,7 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                     )
                     error?.let {
                         Spacer(Modifier.height(6.dp))
-                        Text(it, color = Rose, fontSize = 12.5.sp)
+                        Text(it, color = SignalRed, fontSize = 12.5.sp)
                     }
                     Spacer(Modifier.height(12.dp))
                     Button(
@@ -534,7 +543,7 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
                         enabled = code.length == 6 && !busy,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(99.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Obsidian, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = Sand, contentColor = Obsidian)
                     ) {
                         Text(if (busy) "Pairing…" else "Connect with Code", fontWeight = FontWeight.Bold)
                     }
@@ -544,9 +553,9 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
     }
 }
 
-// ── Screen 1: Record Studio (Animated Waveform + Tactile Orb + Quick Note) ─────────────────────
+// ── Screen 1: Record Studio (Animated Jade Waveform + Tactile Orb + Quick Note) ────────────────
 @Composable
-private fun MobileRecordScreen(api: MedhaApiClient) {
+private fun MobileRecordScreen(api: MedhaApiClient, imeVisible: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by RecordingForegroundService.state.collectAsState()
@@ -585,11 +594,11 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = if (imeVisible) 18.dp else 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            EditorialCard {
+            EditorialCard(borderColor = HairlineJade) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -610,7 +619,7 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                             modifier = Modifier
                                 .size(width = 62.dp, height = 46.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .border(1.dp, HairlineGold, RoundedCornerShape(14.dp))
+                                .border(1.dp, HairlineJade, RoundedCornerShape(14.dp))
                         )
                     }
 
@@ -621,7 +630,8 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(99.dp))
-                            .background(Color(0xFFF7EFE5))
+                            .background(Obsidian)
+                            .border(0.75.dp, HairlineSoft, RoundedCornerShape(99.dp))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -631,7 +641,7 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(99.dp))
-                                    .then(if (sel) Modifier.background(Color.White).border(0.75.dp, HairlineGold, RoundedCornerShape(99.dp)) else Modifier)
+                                    .then(if (sel) Modifier.background(Jade) else Modifier)
                                     .clickable(enabled = !state.isRecording) { mode = m }
                                     .padding(vertical = 7.dp),
                                 contentAlignment = Alignment.Center
@@ -639,8 +649,8 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                                 Text(
                                     text = m.label,
                                     fontSize = 12.sp,
-                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (sel) Gold else InkSecondary
+                                    fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Medium,
+                                    color = if (sel) Obsidian else Sand
                                 )
                             }
                         }
@@ -648,28 +658,28 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
 
                     Spacer(Modifier.height(22.dp))
 
-                    // Hero Record / Stop Orb with live concentric pulse
+                    // Hero Record / Stop Orb
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(152.dp)) {
                         if (state.isRecording) {
                             Box(
                                 modifier = Modifier
                                     .size((126f * pulseScale + state.amplitude * 18f).dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x28E5484D))
+                                    .background(Color(0x33EF4444))
                             )
                         } else {
                             Box(
                                 modifier = Modifier
                                     .size(134.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x1AD9820B))
+                                    .background(Color(0x2222C55E))
                             )
                         }
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(116.dp)
-                                .shadow(16.dp, CircleShape, ambientColor = Color(0x55E5484D), spotColor = Color(0x55E5484D))
+                                .shadow(18.dp, CircleShape, ambientColor = Color(0x6622C55E), spotColor = Color(0x6622C55E))
                                 .clip(CircleShape)
                                 .background(if (state.isRecording) RecordingBrush else BrandAccentBrush)
                                 .clickable {
@@ -691,14 +701,14 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = if (state.isRecording) "STOP" else "REC",
-                                    color = Color.White,
+                                    color = if (state.isRecording) Color.White else Obsidian,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 20.sp,
                                     letterSpacing = 2.sp
                                 )
                                 Text(
                                     text = if (state.isRecording) "TAP TO SAVE" else "UP TO 60M",
-                                    color = Color(0xDDFFF5E6),
+                                    color = if (state.isRecording) Color(0xEEFFFFFF) else Color(0xCC090A09),
                                     fontSize = 9.sp,
                                     fontFamily = FontFamily.Monospace,
                                     letterSpacing = 1.sp
@@ -726,11 +736,11 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                             val barH = size.height * hFrac
                             val x = i * (barW + gap)
                             drawRoundRect(
-                                brush = if (state.isRecording) RecordingBrush else Brush.verticalGradient(listOf(Gold, Flame)),
+                                brush = if (state.isRecording) RecordingBrush else Brush.verticalGradient(listOf(JadeBright, Sand)),
                                 topLeft = Offset(x, midY - barH / 2f),
                                 size = Size(barW, barH),
                                 cornerRadius = CornerRadius(barW / 2f, barW / 2f),
-                                alpha = if (state.isRecording) 0.92f else 0.35f
+                                alpha = if (state.isRecording) 0.94f else 0.42f
                             )
                         }
                     }
@@ -760,12 +770,12 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                                 onClick = { RecordingForegroundService.togglePause(ctx) },
                                 shape = RoundedCornerShape(99.dp)
                             ) {
-                                Text(if (state.isPaused) "Resume" else "Pause", color = InkPrimary, fontWeight = FontWeight.SemiBold)
+                                Text(if (state.isPaused) "Resume" else "Pause", color = Sand, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = { RecordingForegroundService.bookmark(ctx, "Highlight") },
                                 shape = RoundedCornerShape(99.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = Sand, contentColor = Obsidian)
                             ) {
                                 Text("★ Pin Moment", fontWeight = FontWeight.Bold)
                             }
@@ -800,7 +810,7 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                 )
                 quickStatus?.let {
                     Spacer(Modifier.height(6.dp))
-                    Text(it, fontSize = 12.sp, color = Emerald, fontWeight = FontWeight.SemiBold)
+                    Text(it, fontSize = 12.sp, color = JadeBright, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(
@@ -808,7 +818,7 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                         .fillMaxWidth()
                         .height(46.dp)
                         .clip(RoundedCornerShape(99.dp))
-                        .background(if (quickText.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(Color(0xFFDDD3C8), Color(0xFFDDD3C8))))
+                        .background(if (quickText.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(CarbonInput, CarbonInput)))
                         .clickable(enabled = quickText.isNotBlank()) {
                             quickStatus = "Polishing & categorizing with Venice AI…"
                             scope.launch {
@@ -823,16 +833,21 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Save & Polish Note", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "Save & Polish Note",
+                        color = if (quickText.isNotBlank()) Obsidian else InkMuted,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
     }
 }
 
-// ── Screen 2: Visper Editorial Timeline & Rich Note Detail ─────────────────────────────────────
+// ── Screen 2: Editorial Timeline & Rich Note Detail ────────────────────────────────────────────
 @Composable
-private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
+private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient, imeVisible: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf<List<VoiceNoteSummary>>(emptyList()) }
@@ -874,15 +889,15 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(99.dp))
-                            .background(GlassSurface)
-                            .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                            .background(CarbonCard)
+                            .border(1.dp, HairlineSand, RoundedCornerShape(99.dp))
                             .clickable {
                                 mediaPlayer?.release(); mediaPlayer = null; isPlaying = false
                                 selected = null
                             }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
-                        Text("← Back", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                        Text("← Back", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Sand)
                     }
                     CategoryPill(n.category)
                 }
@@ -904,19 +919,19 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
                             .background(Obsidian)
-                            .border(1.dp, Color(0x55FFB800), RoundedCornerShape(20.dp))
+                            .border(1.dp, HairlineJade, RoundedCornerShape(20.dp))
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("ORIGINAL AUDIO", fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, color = GoldBright, letterSpacing = 1.2.sp)
-                            Text(Formatters.mmSs(n.durationSec), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = FontFamily.Monospace)
+                            Text("ORIGINAL AUDIO", fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, color = JadeBright, letterSpacing = 1.2.sp)
+                            Text(Formatters.mmSs(n.durationSec), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary, fontFamily = FontFamily.Monospace)
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(99.dp))
-                                .background(BrandAccentBrush)
+                                .background(if (isPlaying) RecordingBrush else BrandAccentBrush)
                                 .clickable {
                                     if (isPlaying) {
                                         mediaPlayer?.stop(); mediaPlayer?.release(); mediaPlayer = null; isPlaying = false
@@ -934,17 +949,22 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                                 }
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
                         ) {
-                            Text(if (isPlaying) "⏹ Stop" else "▶ Play", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                            Text(
+                                if (isPlaying) "⏹ Stop" else "▶ Play",
+                                color = if (isPlaying) Color.White else Obsidian,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.5.sp
+                            )
                         }
                     }
                 }
             }
             if (n.summary.isNotBlank()) {
                 item {
-                    EditorialCard(containerColor = GoldSoft, borderColor = Color(0x44D9820B)) {
+                    EditorialCard(containerColor = Color(0xFF1A1F1B), borderColor = HairlineJade) {
                         SectionKicker("SUMMARY")
                         Spacer(Modifier.height(6.dp))
-                        Text(n.summary, color = InkPrimary, fontSize = 14.5.sp, lineHeight = 21.sp)
+                        Text(n.summary, color = Sand, fontSize = 14.5.sp, lineHeight = 21.sp)
                     }
                 }
             }
@@ -978,7 +998,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                                             selected = withContext(Dispatchers.IO) { api.getNoteDetail(n.id) }
                                         }
                                     },
-                                    colors = CheckboxDefaults.colors(checkedColor = Emerald)
+                                    colors = CheckboxDefaults.colors(checkedColor = Jade, checkmarkColor = Obsidian)
                                 )
                                 Text(
                                     text = item.text,
@@ -1000,19 +1020,17 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = if (imeVisible) 18.dp else 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Swiss 3-column Stats Band
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(value = "${notes.size}", label = "NOTES", accent = Gold, modifier = Modifier.weight(1f))
-                StatTile(value = "${totalMin}m", label = "AUDIO", accent = Coral, modifier = Modifier.weight(1f))
-                StatTile(value = "$audioCount", label = "RECORDINGS", accent = Emerald, modifier = Modifier.weight(1f))
+                StatTile(value = "${notes.size}", label = "NOTES", accent = JadeBright, modifier = Modifier.weight(1f))
+                StatTile(value = "${totalMin}m", label = "AUDIO", accent = Sand, modifier = Modifier.weight(1f))
+                StatTile(value = "$audioCount", label = "RECORDINGS", accent = Jade, modifier = Modifier.weight(1f))
             }
         }
 
-        // Search + Category Strip
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1031,7 +1049,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                             .clickable { refresh() }
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Text("Go", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                        Text("Go", color = Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                     }
                 }
                 val cats = listOf("All", "Meeting", "Idea", "Journal", "Task", "Conversation", "Research", "Health", "Personal")
@@ -1043,7 +1061,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                                 .clip(RoundedCornerShape(99.dp))
                                 .then(
                                     if (sel) Modifier.background(BrandAccentBrush)
-                                    else Modifier.background(GlassSurface).border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                                    else Modifier.background(CarbonCard).border(1.dp, HairlineSand, RoundedCornerShape(99.dp))
                                 )
                                 .clickable { category = c }
                                 .padding(horizontal = 13.dp, vertical = 7.dp)
@@ -1051,8 +1069,8 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                             Text(
                                 text = c,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (sel) Color.White else InkSecondary
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) Obsidian else Sand
                             )
                         }
                     }
@@ -1061,7 +1079,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
         }
 
         if (loading) {
-            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)), color = Gold) }
+            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)), color = Jade, trackColor = CarbonInput) }
         }
 
         if (!loading && notes.isEmpty()) {
@@ -1089,9 +1107,9 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                         Box(
                             Modifier.size(8.dp).clip(CircleShape).background(
                                 when (n.sentiment) {
-                                    "positive" -> Emerald
-                                    "negative" -> Coral
-                                    else -> Color(0xFFB5A396)
+                                    "positive" -> Jade
+                                    "negative" -> SignalRed
+                                    else -> InkMuted
                                 }
                             )
                         )
@@ -1110,7 +1128,7 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                 Text(
                     n.summary.ifBlank { n.polishedText.take(150) },
                     fontSize = 13.5.sp,
-                    color = InkSecondary,
+                    color = Sand.copy(alpha = 0.84f),
                     lineHeight = 19.sp,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
@@ -1123,16 +1141,16 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
                                 Text(
                                     "#$tag",
                                     fontSize = 11.sp,
-                                    color = InkSecondary,
+                                    color = Sand,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(99.dp))
-                                        .background(Color(0xFFF6EFE6))
+                                        .background(CarbonInput)
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
                         if (n.hasAudio) {
-                            Text("▶ AUDIO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Gold)
+                            Text("▶ AUDIO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = JadeBright)
                         }
                     }
                 }
@@ -1146,8 +1164,8 @@ private fun StatTile(value: String, label: String, accent: Color, modifier: Modi
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(GlassSurface)
-            .border(1.dp, HairlineGold, RoundedCornerShape(18.dp))
+            .background(CarbonCard)
+            .border(1.dp, HairlineSand, RoundedCornerShape(18.dp))
             .padding(vertical = 12.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -1159,13 +1177,10 @@ private fun StatTile(value: String, label: String, accent: Color, modifier: Modi
 @Composable
 private fun CategoryPill(category: String) {
     val (bg, fg) = when (category) {
-        "Meeting" -> Color(0xFFFEF1DC) to Color(0xFFA85C08)
-        "Idea" -> Color(0xFFFEEBE5) to Color(0xFFB84220)
-        "Journal" -> RoseSoft to Rose
-        "Task" -> Color(0xFFFCF2D6) to Color(0xFF96640C)
-        "Conversation", "Health" -> EmeraldSoft to Emerald
-        "Research" -> Color(0xFFEEF6E3) to Color(0xFF47781C)
-        else -> Color(0xFFF5EFE9) to InkSecondary
+        "Meeting", "Task" -> SandSoft to Sand
+        "Idea", "Research", "Health", "Conversation" -> JadeSoft to JadeBright
+        "Journal" -> SignalRedSoft to Color(0xFFFCA5A5)
+        else -> CarbonInput to Sand
     }
     Text(
         text = category,
@@ -1187,9 +1202,9 @@ private fun sourceLabel(source: String): String = when (source) {
     else -> "🌐 Web"
 }
 
-// ── Screen 3: Hermes Studio Chat (Rich Markdown + Tool Pills + Quick Actions) ──────────────────
+// ── Screen 3: Hermes Studio Chat (Keyboard-Safe + Rich Markdown + Tool Pills) ──────────────────
 @Composable
-private fun MobileHermesScreen(api: MedhaApiClient) {
+private fun MobileHermesScreen(api: MedhaApiClient, imeVisible: Boolean) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
@@ -1207,13 +1222,19 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
     }
     var busy by remember { mutableStateOf(false) }
 
+    // Keep latest message visible whenever keyboard opens or new message arrives
+    LaunchedEffect(imeVisible, messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
     fun sendPrompt(raw: String) {
         val prompt = raw.trim()
         if (prompt.isBlank() || busy) return
         messages = messages + ChatMsg(isUser = true, text = prompt)
         busy = true
         scope.launch {
-            listState.animateScrollToItem(messages.lastIndex)
             try {
                 val r = withContext(Dispatchers.IO) { api.sendAgentMessage(prompt, threadId, "android") }
                 threadId = r.threadId
@@ -1223,7 +1244,6 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                 messages = messages + ChatMsg(isUser = false, text = "**Error:** ${e.message}")
             } finally {
                 busy = false
-                listState.animateScrollToItem(messages.lastIndex)
             }
         }
     }
@@ -1231,7 +1251,12 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 86.dp)
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 2.dp,
+                bottom = if (imeVisible) 8.dp else 90.dp
+            )
     ) {
         // Model badge + New Thread bar
         Row(
@@ -1244,25 +1269,25 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                color = Gold,
+                color = JadeBright,
                 modifier = Modifier
                     .clip(RoundedCornerShape(99.dp))
-                    .background(GoldSoft)
-                    .border(0.75.dp, HairlineGold, RoundedCornerShape(99.dp))
+                    .background(JadeSoft)
+                    .border(0.75.dp, HairlineJade, RoundedCornerShape(99.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             )
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(99.dp))
-                    .background(GlassSurface)
-                    .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                    .background(CarbonCard)
+                    .border(1.dp, HairlineSand, RoundedCornerShape(99.dp))
                     .clickable {
                         threadId = null
                         messages = listOf(ChatMsg(isUser = false, text = "**Fresh thread ready.** Ask anything!"))
                     }
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
-                Text("+ New", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                Text("+ New", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Sand)
             }
         }
 
@@ -1291,7 +1316,7 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                             )
                             .then(
                                 if (msg.isUser) Modifier.background(BrandAccentBrush)
-                                else Modifier.background(Color(0xF5FFFFFF)).border(1.dp, HairlineGold, RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+                                else Modifier.background(CarbonCard).border(1.dp, HairlineSand, RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
                             )
                             .padding(horizontal = 15.dp, vertical = 12.dp)
                     ) {
@@ -1305,17 +1330,17 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                                         text = "⚙ $tool",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Emerald,
+                                        color = JadeBright,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(99.dp))
-                                            .background(EmeraldSoft)
+                                            .background(JadeSoft)
                                             .padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
                             }
                         }
                         if (msg.isUser) {
-                            Text(msg.text, color = Color.White, fontSize = 14.5.sp, lineHeight = 20.sp)
+                            Text(msg.text, color = Obsidian, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, lineHeight = 20.sp)
                         } else {
                             Text(
                                 text = renderComposeMarkdown(msg.text),
@@ -1333,40 +1358,42 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                         "Hermes is thinking…",
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Gold,
+                        color = JadeBright,
                         modifier = Modifier.padding(start = 6.dp)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
 
-        // Studio Quick Chips
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-            val chips = listOf(
-                "🎙 Digest" to "Give me my daily digest for the last 24 hours.",
-                "✅ Tasks" to "List all my open action items and highlight top priorities.",
-                "🔍 Notes" to "Summarize my 5 most recent voice notes.",
-                "🎨 Image" to "Generate an image of "
-            )
-            items(chips) { (label, prompt) ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(GlassSurface)
-                        .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
-                        .clickable {
-                            if (prompt.endsWith(" ")) input = prompt else sendPrompt(prompt)
-                        }
-                        .padding(horizontal = 11.dp, vertical = 5.dp)
-                ) {
-                    Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = InkSecondary)
+        // Studio Quick Chips (compact when keyboard is open)
+        if (!imeVisible) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                val chips = listOf(
+                    "🎙 Digest" to "Give me my daily digest for the last 24 hours.",
+                    "✅ Tasks" to "List all my open action items and highlight top priorities.",
+                    "🔍 Notes" to "Summarize my 5 most recent voice notes.",
+                    "🎨 Image" to "Generate an image of "
+                )
+                items(chips) { (label, prompt) ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(CarbonCard)
+                            .border(1.dp, HairlineSand, RoundedCornerShape(99.dp))
+                            .clickable {
+                                if (prompt.endsWith(" ")) input = prompt else sendPrompt(prompt)
+                            }
+                            .padding(horizontal = 11.dp, vertical = 5.dp)
+                    ) {
+                        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Sand)
+                    }
                 }
             }
         }
 
-        // Pill Composer
+        // Pill Composer — always sits cleanly above the soft keyboard
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1376,14 +1403,23 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                 onValueChange = { input = it },
                 placeholder = { Text("Message Hermes…", color = InkMuted, fontSize = 14.sp) },
                 modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = RoundedCornerShape(99.dp)
+                maxLines = 3,
+                shape = RoundedCornerShape(24.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = CarbonInput,
+                    unfocusedContainerColor = CarbonCard,
+                    focusedBorderColor = Jade,
+                    unfocusedBorderColor = HairlineSand,
+                    focusedTextColor = InkPrimary,
+                    unfocusedTextColor = InkPrimary,
+                    cursorColor = Jade
+                )
             )
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (!busy && input.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(Color(0xFFDDD3C8), Color(0xFFDDD3C8))))
+                    .background(if (!busy && input.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(CarbonInput, CarbonInput)))
                     .clickable(enabled = !busy && input.isNotBlank()) {
                         val p = input
                         input = ""
@@ -1391,13 +1427,18 @@ private fun MobileHermesScreen(api: MedhaApiClient) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (busy) "…" else "↑", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    if (busy) "…" else "↑",
+                    color = if (!busy && input.isNotBlank()) Obsidian else InkMuted,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
     }
 }
 
-// ── Screen 4: Watch & Setup (Swiss Numbered Cards + Stepped Pairing Box) ───────────────────────
+// ── Screen 4: Watch & Setup (Swiss Numbered Cards + Neon Jade Pairing Box) ─────────────────────
 @Composable
 private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, onUnpair: () -> Unit) {
     val ctx = LocalContext.current
@@ -1411,12 +1452,12 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            EditorialCard {
+            EditorialCard(borderColor = HairlineJade) {
                 SectionKicker("GALAXY WATCH ULTRA")
                 Spacer(Modifier.height(2.dp))
                 Text("Pair Your Watch", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = InkPrimary)
                 Spacer(Modifier.height(4.dp))
-                Text("Generate a 6-digit code and enter it once on your watch app.", fontSize = 13.sp, color = InkSecondary)
+                Text("Generate a 6-digit code and enter it once on your watch app.", fontSize = 13.sp, color = Sand.copy(alpha = 0.8f))
 
                 pairCode?.let { code ->
                     Spacer(Modifier.height(14.dp))
@@ -1425,7 +1466,7 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(Obsidian)
-                            .border(1.5.dp, GoldBright, RoundedCornerShape(18.dp))
+                            .border(1.5.dp, Jade, RoundedCornerShape(18.dp))
                             .padding(vertical = 18.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1434,7 +1475,7 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
                             fontSize = 36.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = FontFamily.Monospace,
-                            color = GoldBright,
+                            color = JadeBright,
                             letterSpacing = 8.sp
                         )
                     }
@@ -1442,7 +1483,7 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
 
                 status?.let {
                     Spacer(Modifier.height(8.dp))
-                    Text(it, fontSize = 12.sp, color = Emerald, fontWeight = FontWeight.SemiBold)
+                    Text(it, fontSize = 12.sp, color = JadeBright, fontWeight = FontWeight.SemiBold)
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -1461,12 +1502,11 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Generate Watch Pairing Code", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                    Text("Generate Watch Pairing Code", color = Obsidian, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
                 }
             }
         }
 
-        // Swiss Numbered Setup Steps (01–03)
         item {
             EditorialCard {
                 SectionKicker("QUICK SETUP GUIDE")
@@ -1490,9 +1530,9 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
                     OutlinedButton(
                         onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.serverUrl))) },
                         shape = RoundedCornerShape(99.dp)
-                    ) { Text("Open Web App", color = InkPrimary, fontWeight = FontWeight.SemiBold) }
+                    ) { Text("Open Web App", color = Sand, fontWeight = FontWeight.SemiBold) }
                     TextButton(onClick = { prefs.clearPairing(); onUnpair() }) {
-                        Text("Unpair Device", color = Rose, fontWeight = FontWeight.SemiBold)
+                        Text("Unpair Device", color = SignalRed, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1508,16 +1548,16 @@ private fun SetupStepRow(num: String, title: String, desc: String) {
             fontSize = 16.sp,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = FontFamily.Monospace,
-            color = Gold
+            color = JadeBright
         )
         Column {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkPrimary)
-            Text(desc, fontSize = 12.5.sp, color = InkSecondary, lineHeight = 18.sp)
+            Text(desc, fontSize = 12.5.sp, color = Sand.copy(alpha = 0.82f), lineHeight = 18.sp)
         }
     }
 }
 
-// ── Lightweight Markdown -> Compose AnnotatedString Renderer ───────────────────────────────────
+// ── Lightweight Markdown -> Compose AnnotatedString Renderer (Carbon & Neon Jade) ──────────────
 private fun renderComposeMarkdown(raw: String): AnnotatedString {
     val lines = raw.replace("\r\n", "\n").trim().split("\n")
     return buildAnnotatedString {
@@ -1525,12 +1565,12 @@ private fun renderComposeMarkdown(raw: String): AnnotatedString {
             val trimmed = line.trim()
             when {
                 trimmed.startsWith("### ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkPrimary)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Sand)) {
                         appendInlineMd(trimmed.removePrefix("### "))
                     }
                 }
                 trimmed.startsWith("## ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Gold)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = JadeBright)) {
                         appendInlineMd(trimmed.removePrefix("## "))
                     }
                 }
@@ -1540,7 +1580,7 @@ private fun renderComposeMarkdown(raw: String): AnnotatedString {
                     }
                 }
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Gold)) { append("•  ") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Jade)) { append("•  ") }
                     appendInlineMd(trimmed.drop(2))
                 }
                 else -> appendInlineMd(line)
@@ -1558,17 +1598,17 @@ private fun AnnotatedString.Builder.appendInlineMd(text: String) {
         val tok = m.value
         when {
             tok.startsWith("**") && tok.endsWith("**") -> {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = InkPrimary)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) {
                     append(tok.substring(2, tok.length - 2))
                 }
             }
             tok.startsWith("`") && tok.endsWith("`") -> {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = GoldSoft, color = Gold, fontSize = 13.sp)) {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = JadeSoft, color = JadeBright, fontSize = 13.sp)) {
                     append(" ${tok.substring(1, tok.length - 1)} ")
                 }
             }
             tok.startsWith("*") && tok.endsWith("*") -> {
-                withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = InkSecondary)) {
+                withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Sand)) {
                     append(tok.substring(1, tok.length - 1))
                 }
             }
