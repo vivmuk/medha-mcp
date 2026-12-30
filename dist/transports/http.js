@@ -2,6 +2,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -126,8 +127,8 @@ export async function runHttp(opts = {}) {
     app.use('/api/agent', agentRouter);
     app.use('/api/skills', skillsRouter);
     app.use('/api/telegram', buildTelegramRouter(veniceClient, cfg));
-    // ─── APK downloads (serves local dist-apks/ if present, else GitHub Release) ───
-    app.get('/downloads/:filename', (req, res) => {
+    // ─── APK downloads (serves local dist-apks/ if present, else streams from `apks` branch) ───
+    app.get('/downloads/:filename', async (req, res) => {
         const allowed = new Set(['medha-wear.apk', 'medha-mobile.apk']);
         const filename = req.params.filename;
         if (!allowed.has(filename)) {
@@ -136,11 +137,32 @@ export async function runHttp(opts = {}) {
         }
         const localFile = join(resolve(process.env.MEDHA_APK_DIR || './dist-apks'), filename);
         if (existsSync(localFile) && statSync(localFile).isFile()) {
+            res.setHeader('Content-Type', 'application/vnd.android.package-archive');
             res.download(localFile, filename);
             return;
         }
         const repo = process.env.MEDHA_RELEASE_REPO || 'vivmuk/medha-mcp';
-        res.redirect(302, `https://github.com/${repo}/releases/latest/download/${filename}`);
+        const upstreamUrl = `https://raw.githubusercontent.com/${repo}/apks/${filename}`;
+        try {
+            const upstream = await fetch(upstreamUrl, { method: req.method === 'HEAD' ? 'HEAD' : 'GET' });
+            if (!upstream.ok) {
+                res.status(502).json({ error: `Upstream APK unavailable (${upstream.status})` });
+                return;
+            }
+            res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            const len = upstream.headers.get('content-length');
+            if (len)
+                res.setHeader('Content-Length', len);
+            if (req.method === 'HEAD' || !upstream.body) {
+                res.status(200).end();
+                return;
+            }
+            Readable.fromWeb(upstream.body).pipe(res);
+        }
+        catch (err) {
+            res.status(502).json({ error: err.message });
+        }
     });
     // ─── /admin  ──────────────────────────────────────────────
     // REST API (admin/*.ts) and SPA (public/index.html + assets).

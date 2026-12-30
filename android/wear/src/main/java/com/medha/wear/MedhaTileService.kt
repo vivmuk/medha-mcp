@@ -7,10 +7,10 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
-import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
@@ -70,7 +70,10 @@ class MedhaTileService : TileService() {
                             .build()
                     ).build()
             ).build()
-        return Futures.immediateFuture(tile)
+        return CallbackToFutureAdapter.getFuture { completer ->
+            completer.set(tile)
+            "medha_tile"
+        }
     }
 
     private fun tileButton(
@@ -112,8 +115,9 @@ class MedhaTileService : TileService() {
     override fun onTileResourcesRequest(
         requestParams: RequestBuilders.ResourcesRequest
     ): ListenableFuture<ResourceBuilders.Resources> {
-        return Futures.immediateFuture(
-            ResourceBuilders.Resources.Builder().setVersion("1").build()
-        )
+        return CallbackToFutureAdapter.getFuture { completer ->
+            completer.set(ResourceBuilders.Resources.Builder().setVersion("1").build())
+            "medha_res"
+        }
     }
 }
