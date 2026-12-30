@@ -385,23 +385,21 @@
 
     <div id="login-error" class="setup-note hidden" style="border-color:rgba(204,92,114,0.5);color:#9f2c43;margin-bottom:14px;"></div>
 
-    <a id="google-login-btn" href="/auth/google" class="btn google-btn">
+    <button id="google-login-btn" type="button" class="btn google-btn" onclick="startGoogleLogin()">
       <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.4H12v4.6h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9Z"/></svg>
-      Sign in with Google
-    </a>
+      <span id="google-login-label">Sign in with Google</span>
+    </button>
+
+    <div id="admin-alt-toggle" style="margin-top:14px;">
+      <button class="signout-btn" onclick="document.getElementById('oauth-pending-box').classList.toggle('hidden')">Backup: Operator token sign-in</button>
+    </div>
 
     <div id="oauth-pending-box" class="setup-note hidden">
-      <strong>Google OAuth not configured yet on Railway.</strong><br/>
-      Add <code class="inline">GOOGLE_CLIENT_ID</code> and <code class="inline">GOOGLE_CLIENT_SECRET</code> in Railway to enable Google Sign-In.<br/>
-      In the meantime, unlock with your operator token (<code class="inline">ADMIN_TOKEN</code>):
-      <div class="row" style="margin-top:10px;flex-wrap:nowrap;">
+      <strong>Backup unlock (<code class="inline">ADMIN_TOKEN</code>):</strong>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap;">
         <input id="admin-token-input" type="password" class="input" placeholder="Paste ADMIN_TOKEN…" />
         <button class="btn btn-primary btn-sm" onclick="adminLogin()">Unlock</button>
       </div>
-    </div>
-
-    <div id="admin-alt-toggle" style="margin-top:14px;">
-      <button class="signout-btn" onclick="document.getElementById('oauth-pending-box').classList.toggle('hidden')">Operator token sign-in</button>
     </div>
 
     <p class="muted" style="margin-top:20px;font-size:12px;">
@@ -700,6 +698,72 @@ async function api(url, opts = {}) {
   return data;
 }
 
+let authMeta = null;
+let firebaseAuthMod = null;
+let firebaseAuthInst = null;
+
+async function ensureFirebaseAuth(cfg) {
+  if (firebaseAuthInst) return { auth: firebaseAuthInst, mod: firebaseAuthMod };
+  const [appMod, authMod] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),
+  ]);
+  const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(cfg);
+  firebaseAuthInst = authMod.getAuth(app);
+  firebaseAuthMod = authMod;
+  return { auth: firebaseAuthInst, mod: firebaseAuthMod };
+}
+
+async function exchangeFirebaseUser(fbUser) {
+  const idToken = await fbUser.getIdToken(true);
+  const res = await api('/auth/firebase', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+  showApp(res.user);
+  toast('Signed in with Google');
+}
+
+async function startGoogleLogin() {
+  const errBox = document.getElementById('login-error');
+  errBox.classList.add('hidden');
+  if (authMeta?.googleOAuthConfigured) {
+    location.href = '/auth/google';
+    return;
+  }
+  if (!authMeta?.firebaseAuthConfig) {
+    errBox.textContent = 'Google Sign-In is not configured yet.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+  const btn = document.getElementById('google-login-btn');
+  const lbl = document.getElementById('google-login-label');
+  btn.disabled = true;
+  lbl.textContent = 'Signing in with Google…';
+  try {
+    const { auth, mod } = await ensureFirebaseAuth(authMeta.firebaseAuthConfig);
+    const provider = new mod.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const cred = await mod.signInWithPopup(auth, provider);
+      await exchangeFirebaseUser(cred.user);
+    } catch (popupErr) {
+      if (popupErr?.code === 'auth/popup-blocked' || popupErr?.code === 'auth/operation-not-supported-in-this-environment') {
+        await mod.signInWithRedirect(auth, provider);
+        return;
+      }
+      throw popupErr;
+    }
+  } catch (e) {
+    errBox.textContent = e?.message || 'Google Sign-In failed.';
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    lbl.textContent = 'Sign in with Google';
+  }
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
   const authErr = params.get('auth_error');
@@ -710,13 +774,29 @@ async function boot() {
   }
   try {
     const me = await api('/auth/me');
+    authMeta = me;
     if (me.allowedEmail) document.getElementById('owner-email-hint').textContent = me.allowedEmail;
-    if (!me.googleOAuthConfigured) {
-      document.getElementById('oauth-pending-box').classList.remove('hidden');
+    if (!me.googleSignInReady) {
       document.getElementById('google-login-btn').classList.add('hidden');
+      document.getElementById('oauth-pending-box').classList.remove('hidden');
       document.getElementById('admin-alt-toggle').classList.add('hidden');
     }
     if (!me.authenticated) {
+      // Complete pending mobile redirect sign-in if returning from Google
+      if (me.firebaseAuthConfig) {
+        try {
+          const { auth, mod } = await ensureFirebaseAuth(me.firebaseAuthConfig);
+          const redir = await mod.getRedirectResult(auth);
+          if (redir?.user) {
+            await exchangeFirebaseUser(redir.user);
+            return;
+          }
+        } catch (e) {
+          const errBox = document.getElementById('login-error');
+          errBox.textContent = e?.message || 'Google Sign-In failed.';
+          errBox.classList.remove('hidden');
+        }
+      }
       document.getElementById('login-view').classList.remove('hidden');
       return;
     }

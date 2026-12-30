@@ -62,6 +62,30 @@ export function isGoogleOAuthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim())
 }
 
+export interface FirebaseWebConfig {
+  apiKey: string
+  authDomain: string
+  projectId: string
+  appId?: string
+}
+
+export function getFirebaseWebConfig(): FirebaseWebConfig | null {
+  const apiKey = process.env.FIREBASE_WEB_API_KEY?.trim()
+  const authDomain = process.env.FIREBASE_AUTH_DOMAIN?.trim()
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim()
+  const appId = process.env.FIREBASE_APP_ID?.trim()
+  if (!apiKey || !authDomain || !projectId) return null
+  return { apiKey, authDomain, projectId, ...(appId ? { appId } : {}) }
+}
+
+export function isFirebaseAuthConfigured(): boolean {
+  return getFirebaseWebConfig() != null
+}
+
+export function isAnyGoogleSignInConfigured(): boolean {
+  return isGoogleOAuthConfigured() || isFirebaseAuthConfigured()
+}
+
 function getAppPublicUrl(req: Request): string {
   const explicit = process.env.APP_PUBLIC_URL?.trim().replace(/\/+$/, '')
   if (explicit) return explicit
@@ -214,10 +238,121 @@ export function buildAuthRouter(): Router {
       authenticated: Boolean(auth),
       user: auth,
       googleOAuthConfigured: isGoogleOAuthConfigured(),
+      firebaseAuthConfig: getFirebaseWebConfig(),
+      googleSignInReady: isAnyGoogleSignInConfigured(),
       allowedEmail: getAllowedEmail() || null,
       adminTokenConfigured: Boolean(process.env.ADMIN_TOKEN || process.env.VENICE_MCP_AUTH_TOKEN),
       dbConfigured: dbEnabled(),
     })
+  })
+
+  r.post('/firebase', async (req, res) => {
+    const fbCfg = getFirebaseWebConfig()
+    if (!fbCfg) {
+      res.status(503).json({ error: 'Firebase Google Sign-In not configured.' })
+      return
+    }
+    const idToken = String((req.body as { idToken?: string } | undefined)?.idToken || '').trim()
+    if (!idToken || idToken.split('.').length !== 3) {
+      res.status(400).json({ error: 'Invalid ID token.' })
+      return
+    }
+    try {
+      // Check JWT aud/iss/exp before calling Identity Toolkit accounts:lookup
+      const claims = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString('utf8')) as {
+        aud?: string
+        iss?: string
+        exp?: number
+        sub?: string
+      }
+      if (
+        claims.aud !== fbCfg.projectId ||
+        claims.iss !== `https://securetoken.google.com/${fbCfg.projectId}` ||
+        typeof claims.exp !== 'number' ||
+        claims.exp < Math.floor(Date.now() / 1000)
+      ) {
+        res.status(401).json({ error: 'Token audience, issuer, or expiry mismatch.' })
+        return
+      }
+
+      // Cryptographically verify token + revocation status via Google Identity Toolkit
+      const verifyResp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbCfg.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      )
+      if (!verifyResp.ok) {
+        res.status(401).json({ error: 'Google token verification failed.' })
+        return
+      }
+      const data = (await verifyResp.json()) as {
+        users?: Array<{
+          localId?: string
+          email?: string
+          emailVerified?: boolean
+          displayName?: string
+          photoUrl?: string
+        }>
+      }
+      const fbUser = data.users?.[0]
+      const email = (fbUser?.email || '').trim().toLowerCase()
+      if (!fbUser || !fbUser.emailVerified || !email) {
+        res.status(401).json({ error: 'Google account email is not verified.' })
+        return
+      }
+      const allowed = getAllowedEmail()
+      if (allowed && email !== allowed) {
+        res.status(403).json({
+          error: `Access restricted to ${allowed}. Signed in as ${email}.`,
+        })
+        return
+      }
+
+      const uid = randomUUID()
+      if (dbEnabled()) {
+        try {
+          await queryDb(
+            `INSERT INTO app_users (id, google_sub, email, name, avatar_url, last_login_at)
+             VALUES ($1, $2, $3, $4, $5, now())
+             ON CONFLICT (email) DO UPDATE SET
+               google_sub = EXCLUDED.google_sub,
+               name = EXCLUDED.name,
+               avatar_url = EXCLUDED.avatar_url,
+               last_login_at = now()`,
+            [uid, fbUser.localId || claims.sub || null, email, fbUser.displayName || email, fbUser.photoUrl || null]
+          )
+        } catch (err) {
+          // eslint-disable-next-line no-console
+          console.error('[medha-auth] app_users upsert warning:', (err as Error).message)
+        }
+      }
+
+      const signed = signSessionToken({
+        uid: fbUser.localId || claims.sub || uid,
+        email,
+        name: fbUser.displayName || email,
+        avatarUrl: fbUser.photoUrl,
+        method: 'google',
+        exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC,
+      })
+      setSessionCookie(req, res, signed)
+      res.json({
+        ok: true,
+        user: {
+          kind: 'session',
+          email,
+          name: fbUser.displayName || email,
+          avatarUrl: fbUser.photoUrl,
+        },
+      })
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('[medha-auth] /auth/firebase error:', err)
+      res.status(401).json({ error: 'Failed to verify Google Sign-In token.' })
+    }
   })
 
   r.get('/google', (req, res) => {
