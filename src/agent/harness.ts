@@ -21,9 +21,12 @@ import { sendTelegramAudio, sendTelegramMessage, sendTelegramPhoto } from '../te
 import { getAgentModel } from '../voice/pipeline.js'
 
 export interface MediaAttachment {
-  type: 'image' | 'audio' | 'link'
+  type: 'image' | 'audio' | 'link' | 'artifact'
   mimeType?: string
   data?: string // base64 for image/audio
+  content?: string // raw text/html/svg/markdown/code for artifact
+  kind?: 'html' | 'markdown' | 'code' | 'svg'
+  language?: string
   url?: string
   name?: string
 }
@@ -235,6 +238,30 @@ function buildAllAgentTools(client: VeniceClient, cfg: Config): ExecutableTool[]
         return textOk(`# ${skill.name}\n\n${skill.prompt_md}`)
       },
     },
+    {
+      name: 'create_artifact',
+      description: 'Create a rich interactive artifact (self-contained HTML dashboard/app, SVG illustration, Markdown document, or code file) rendered with live preview and download directly in the user chat.',
+      schema: {
+        title: z.string().min(1).max(120).describe('Short title for the artifact.'),
+        kind: z.enum(['html', 'svg', 'markdown', 'code']).describe('Artifact format: html (interactive single-file web app/chart/poster), svg (vector graphic), markdown (formatted doc/report), or code.'),
+        content: z.string().min(1).describe('Full content of the artifact.'),
+        language: z.string().optional().describe('Programming language when kind="code" (e.g. typescript, python, kotlin).'),
+      },
+      handler: async (args) => {
+        const title = String(args.title || 'Artifact').slice(0, 120)
+        const kind = (['html', 'svg', 'markdown', 'code'].includes(String(args.kind)) ? String(args.kind) : 'markdown') as 'html' | 'svg' | 'markdown' | 'code'
+        const content = String(args.content || '')
+        const language = args.language ? String(args.language).slice(0, 32) : undefined
+        const mimeType =
+          kind === 'html' ? 'text/html' :
+          kind === 'svg' ? 'image/svg+xml' :
+          kind === 'markdown' ? 'text/markdown' : 'text/plain'
+        return {
+          content: [{ type: 'text', text: `Created ${kind} artifact: "${title}" (${content.length} chars).` }],
+          structuredContent: { __artifact: true, name: title, kind, content, language, mimeType },
+        }
+      },
+    },
   ]
 
   for (const d of nativeDefs) {
@@ -324,8 +351,9 @@ export async function runHermesTurn(
   const systemLines = [
     'You are Medhā Hermes — Vivek’s lightweight personal AI agent connected to his Galaxy Watch Ultra voice recorder, Android phone, web timeline, Telegram, and ALL 31 Venice AI API tools.',
     `Channel: ${source}. Keep answers sharp, practical, and readable on a watch/phone screen unless detail is requested.`,
-    'Model policy: never invoke claude-* or gpt-* models inside Venice tools unless explicitly asked by name.',
-    'You have direct access to voice notes (`search_voice_notes`, `get_voice_note`, `get_daily_digest`), action items, Venice web search/scrape, image/video/music/TTS generation, and Telegram.',
+    'Model policy: honor the user’s selected model; never invoke claude-* or gpt-* models inside secondary Venice tool calls unless explicitly asked by name.',
+    'You have direct access to voice notes (`search_voice_notes`, `get_voice_note`, `get_daily_digest`), action items, Venice web search/scrape, image/video/music/TTS generation (`venice_image_generate`, `venice_audio_speech`, `venice_music_generate`), interactive artifacts (`create_artifact`), and Telegram.',
+    'Artifacts & Visuals: whenever the user asks for a diagram, chart, dashboard, interactive widget, HTML page, SVG graphic, structured report, or code snippet they may want to preview or download, call `create_artifact` (self-contained HTML/CSS/JS, SVG, Markdown, or code — avoid purple/blue palettes, favor warm gold, coral, emerald, and obsidian). Whenever they ask for an image, poster, or artwork, call `venice_image_generate` directly.',
   ]
   if (enabledSkills.length > 0) {
     systemLines.push(
@@ -438,6 +466,17 @@ export async function runHermesTurn(
         }
       }
 
+      const sc = result.structuredContent as Record<string, unknown> | undefined
+      if (sc && sc.__artifact === true) {
+        media.push({
+          type: 'artifact',
+          name: String(sc.name || 'Artifact'),
+          kind: (sc.kind as MediaAttachment['kind']) || 'markdown',
+          content: String(sc.content || ''),
+          language: sc.language ? String(sc.language) : undefined,
+          mimeType: String(sc.mimeType || 'text/plain'),
+        })
+      }
       const textChunks: string[] = []
       for (const c of result.content || []) {
         if (c.type === 'text') {

@@ -373,6 +373,95 @@
     background: rgba(217, 130, 11, 0.12); color: #9c5607; padding: 2px 6px; border-radius: 6px;
     font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+
+  /* ── Studio Bar, Model Picker, Artifacts & Lightbox ── */
+  .model-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .model-search { width: 150px !important; padding: 6px 10px !important; font-size: 12.5px !important; border-radius: 10px !important; }
+  .model-select { width: auto !important; max-width: 260px; padding: 6px 10px !important; font-size: 12.5px !important; border-radius: 10px !important; }
+  .model-badges { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+  .badge-pill { padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 600; background: var(--gold-l); color: #9c5607; }
+  .badge-pill.em { background: var(--emerald-l); color: #0e7a50; }
+  .badge-pill.co { background: var(--coral-l); color: #b52b30; }
+
+  .studio-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .studio-chip {
+    border: 1px solid rgba(217, 130, 11, 0.22); background: rgba(255, 252, 245, 0.92);
+    color: var(--ink-2); border-radius: 99px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+    transition: all 0.14s ease;
+  }
+  .studio-chip:hover { background: var(--gold-l); color: #9c5607; border-color: rgba(217, 130, 11, 0.45); transform: translateY(-1px); }
+
+  .voice-mic-btn {
+    border: 1px solid rgba(229, 72, 77, 0.26); background: var(--coral-l); color: var(--coral);
+    border-radius: 99px; width: 42px; height: 42px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 17px; transition: all 0.15s ease;
+  }
+  .voice-mic-btn.recording {
+    background: linear-gradient(135deg, #d9264b, #ff5533); color: white; border-color: transparent;
+    animation: pulse-orb 1.3s infinite ease-in-out;
+  }
+
+  .media-img-wrap { margin-top: 10px; position: relative; }
+  .media-img { max-width: 100%; border-radius: 14px; border: 1px solid rgba(85,68,58,0.12); cursor: zoom-in; display: block; }
+  .media-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+  .artifact-card {
+    margin-top: 10px; border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(217, 130, 11, 0.26); background: #fffdf9;
+    box-shadow: 0 8px 22px rgba(154, 92, 42, 0.1);
+  }
+  .artifact-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; background: linear-gradient(135deg, #fef3dc 0%, #fdeaea 100%);
+    border-bottom: 1px solid rgba(217, 130, 11, 0.18);
+  }
+  .artifact-title { font-weight: 700; font-size: 13px; color: var(--foreground); display: flex; align-items: center; gap: 6px; }
+  .artifact-frame { width: 100%; height: 340px; border: none; background: #ffffff; display: block; }
+  .artifact-code {
+    margin: 0; padding: 12px 14px; max-height: 340px; overflow: auto;
+    background: #1a1512; color: #fff4e0; font-size: 12.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word;
+  }
+  .artifact-md {
+    padding: 14px 16px; max-height: 340px; overflow: auto; background: #fffdf9;
+    color: var(--foreground); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap;
+  }
+
+  .lightbox-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(15, 11, 9, 0.88);
+    backdrop-filter: blur(8px); display: none; place-items: center; padding: 20px;
+  }
+  .lightbox-backdrop.open { display: grid; }
+  .lightbox-inner { max-width: 92vw; max-height: 90dvh; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .lightbox-img { max-width: 100%; max-height: 80dvh; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+
+  /* ── Visual Watch Setup Guide ──────────────────── */
+  .step-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+  @media (max-width: 680px) { .step-grid { grid-template-columns: 1fr; } }
+  .step-card {
+    background: rgba(255, 253, 249, 0.92); border: 1px solid rgba(217, 130, 11, 0.2);
+    border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 6px 18px rgba(154, 92, 42, 0.08);
+  }
+  .step-top { display: flex; align-items: center; gap: 10px; }
+  .step-num {
+    width: 30px; height: 30px; border-radius: 99px; flex-shrink: 0;
+    background: linear-gradient(135deg, #e58a1c, #e5484d); color: white;
+    font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 14px;
+    display: grid; place-items: center;
+  }
+  .step-art {
+    background: #120f0d; border-radius: 14px; padding: 12px;
+    display: grid; place-items: center; border: 1px solid rgba(255, 184, 0, 0.25);
+  }
+  .step-body { font-size: 13.5px; color: var(--ink-2); margin: 0; line-height: 1.5; }
+  .install-path-tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .cmd-box {
+    background: #181310; color: #ffe8c2; padding: 10px 12px; border-radius: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px;
+    overflow-x: auto;
+  }
 </style>
 </head>
 <body>
@@ -508,32 +597,45 @@
         </div>
 
         <div class="card chat-panel">
-          <div class="between" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(26,58,82,0.08);">
-            <div class="row">
-              <select id="agent-model" class="input" style="width:auto;padding:6px 10px;font-size:13px;">
-                <option value="minimax-m3-preview">minimax-m3-preview (Default)</option>
-                <option value="deepseek-v3.2">deepseek-v3.2</option>
-                <option value="qwen-3-7-max">qwen-3-7-max</option>
-                <option value="venice-uncensored-role-play">venice-uncensored-role-play</option>
-                <option value="gemini-3-1-pro-preview">gemini-3-1-pro-preview</option>
-              </select>
-              <select id="agent-skill" class="input" style="width:auto;padding:6px 10px;font-size:13px;">
-                <option value="">All Skills (auto)</option>
-              </select>
+          <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(217,130,11,0.14);">
+            <div class="between" style="gap:8px;">
+              <div class="model-bar">
+                <input id="model-filter" class="input model-search" placeholder="Filter Venice models…" oninput="filterVeniceModels()" />
+                <select id="agent-model" class="input model-select" onchange="updateModelBadges()">
+                  <option value="minimax-m3-preview">minimax-m3-preview (Default)</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" style="padding:5px 9px;" title="Refresh live Venice model catalog" onclick="loadVeniceModels(true)">↻</button>
+                <select id="agent-skill" class="input model-select" style="max-width:170px;">
+                  <option value="">All Skills (auto)</option>
+                </select>
+              </div>
+              <label class="chip" style="cursor:pointer;font-size:11.5px;">
+                <input id="mirror-tg" type="checkbox" checked /> Mirror to Telegram
+              </label>
             </div>
-            <label class="chip" style="cursor:pointer;font-size:11.5px;">
-              <input id="mirror-tg" type="checkbox" checked /> Mirror to Telegram
-            </label>
+            <div id="model-badges" class="model-badges">
+              <span class="badge-pill">Loading live Venice catalog…</span>
+            </div>
           </div>
 
           <div id="chat-messages" class="chat-messages">
-            <div class="muted" style="text-align:center;margin:auto;">
-              Ask Hermes anything — it has all 31 Venice API tools, your voice memory, skills, and Telegram.
+            <div class="muted" style="text-align:center;margin:auto;max-width:440px;">
+              Ask Hermes anything — full Telegram parity (<code class="inline">/digest</code>, <code class="inline">/tasks</code>, <code class="inline">/notes</code>, <code class="inline">/skills</code>, <code class="inline">/new</code>), all 31 Venice API tools, live interactive Artifacts, image/music generation, and voice chat.
             </div>
           </div>
 
+          <div class="studio-bar">
+            <button type="button" class="studio-chip" onclick="prefillAgent('Generate an image of ')">🎨 Image</button>
+            <button type="button" class="studio-chip" onclick="prefillAgent('Create an interactive HTML artifact for ')">📄 Artifact</button>
+            <button type="button" class="studio-chip" onclick="quickSendAgent('/digest')">🎙 Digest</button>
+            <button type="button" class="studio-chip" onclick="quickSendAgent('/tasks')">✅ Tasks</button>
+            <button type="button" class="studio-chip" onclick="prefillAgent('/notes ')">🔍 Search Notes</button>
+            <button type="button" class="studio-chip" onclick="prefillAgent('Compose a 30-second music track: ')">🎵 Music</button>
+          </div>
+
           <div class="row" style="flex-wrap:nowrap;">
-            <input id="agent-input" class="input" placeholder="Message Hermes (or ask to search notes, generate art, check tasks)…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendAgentMessage();}" />
+            <button id="agent-mic-btn" type="button" class="voice-mic-btn" title="Voice message to Hermes" onclick="toggleAgentVoice()">🎙</button>
+            <input id="agent-input" class="input" placeholder="Message Hermes, type /digest /tasks /notes, or ask for an artifact / image…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendAgentMessage();}" />
             <button id="agent-send-btn" class="btn btn-primary" onclick="sendAgentMessage()">Send</button>
           </div>
         </div>
@@ -579,18 +681,117 @@
     <!-- TAB 5: WATCH & SETUP -->
     <section id="tab-watch" class="hidden">
       <div class="card" style="padding:22px;margin-bottom:16px;">
-        <h2 style="font-size:20px;margin-bottom:6px;">Sideloadable Kotlin APKs</h2>
-        <p class="muted" style="margin:0 0 16px;">Native Android &amp; Wear OS apps compiled with continuous 1-hour screen-off WAV chunk recording, Foreground Service + WakeLock, and offline WorkManager upload queue.</p>
-        <div class="row" style="gap:12px;">
+        <div class="between" style="margin-bottom:8px;">
+          <div>
+            <h2 style="font-size:21px;margin-bottom:4px;">Galaxy Watch Ultra &amp; Android Setup</h2>
+            <p class="muted" style="margin:0;">Native Kotlin APKs · 1-hour screen-off WAV recording · Hold Back 3s or double-tap to stop · Offline sync queue.</p>
+          </div>
+          <a href="/admin" class="btn btn-secondary btn-sm">⚙ Venice MCP /admin</a>
+        </div>
+        <div class="row" style="gap:10px;margin-top:14px;">
           <a href="/downloads/medha-wear.apk" class="btn btn-primary">⌚ Download Galaxy Watch Ultra APK</a>
           <a href="/downloads/medha-mobile.apk" class="btn btn-secondary">📱 Download Android Phone APK</a>
-          <a href="/admin" class="btn btn-secondary">⚙ Venice MCP /admin</a>
         </div>
-        <div class="setup-note" style="margin-top:14px;">
-          <strong>Galaxy Watch Ultra Sideload Steps:</strong><br/>
-          1. On the watch: Settings → About watch → Software info → tap <em>Software version</em> 7× to enable Developer options.<br/>
-          2. Developer options → enable <strong>ADB debugging</strong> &amp; <strong>Wireless debugging</strong>.<br/>
-          3. On your computer: <code class="inline">adb connect &lt;watch-ip:port&gt;</code> then <code class="inline">adb install -r medha-wear.apk</code> (or use <strong>Wear Installer 2</strong> from your phone).
+
+        <div class="step-grid">
+          <!-- Step 1 -->
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">1</span>
+              <h4 style="font-size:15px;">Unlock Developer Mode on Watch</h4>
+            </div>
+            <div class="step-art">
+              <svg width="160" height="84" viewBox="0 0 160 84" fill="none" aria-hidden="true">
+                <circle cx="44" cy="42" r="34" fill="#000" stroke="#ffb800" stroke-width="2.5"/>
+                <circle cx="44" cy="42" r="28" fill="#181310" stroke="#3a2d22" stroke-width="1"/>
+                <text x="44" y="38" text-anchor="middle" fill="#ffd166" font-size="8.5" font-weight="700" font-family="Montserrat,sans-serif">Software</text>
+                <text x="44" y="49" text-anchor="middle" fill="#fff5e1" font-size="8" font-family="Outfit,sans-serif">Version</text>
+                <circle cx="71" cy="24" r="11" fill="#e5484d"/>
+                <text x="71" y="28" text-anchor="middle" fill="#fff" font-size="10" font-weight="800" font-family="Montserrat,sans-serif">7×</text>
+                <path d="M90 42h52" stroke="#ffb800" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <rect x="96" y="18" width="56" height="48" rx="10" fill="#1a1410" stroke="#00e68a" stroke-width="1.5"/>
+                <text x="124" y="39" text-anchor="middle" fill="#00e68a" font-size="9" font-weight="700" font-family="Montserrat,sans-serif">DEV ON</text>
+                <text x="124" y="52" text-anchor="middle" fill="#ffe8c2" font-size="7.5" font-family="Outfit,sans-serif">ADB Ready</text>
+              </svg>
+            </div>
+            <p class="step-body">
+              On your Galaxy Watch Ultra, open <strong>Settings → About watch → Software information</strong> and tap <strong>Software version 7 times</strong> until <em>Developer mode turned on</em> appears.
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">2</span>
+              <h4 style="font-size:15px;">Enable Wireless Debugging</h4>
+            </div>
+            <div class="step-art">
+              <svg width="160" height="84" viewBox="0 0 160 84" fill="none" aria-hidden="true">
+                <circle cx="44" cy="42" r="34" fill="#000" stroke="#ee6338" stroke-width="2.5"/>
+                <rect x="20" y="26" width="48" height="14" rx="7" fill="#231b16"/>
+                <circle cx="60" cy="33" r="5" fill="#00e68a"/>
+                <text x="36" y="36" text-anchor="middle" fill="#fff" font-size="7" font-family="Outfit,sans-serif">ADB</text>
+                <rect x="20" y="45" width="48" height="14" rx="7" fill="#231b16"/>
+                <circle cx="60" cy="52" r="5" fill="#ffb800"/>
+                <text x="36" y="55" text-anchor="middle" fill="#fff" font-size="7" font-family="Outfit,sans-serif">Wi-Fi</text>
+                <rect x="92" y="20" width="60" height="44" rx="10" fill="#1a1410" stroke="#ffb800" stroke-width="1.5"/>
+                <text x="122" y="38" text-anchor="middle" fill="#ffd166" font-size="8" font-weight="700" font-family="monospace">192.168.x.x</text>
+                <text x="122" y="51" text-anchor="middle" fill="#00e68a" font-size="8.5" font-weight="700" font-family="monospace">:37845</text>
+              </svg>
+            </div>
+            <p class="step-body">
+              Go back to <strong>Settings → Developer options</strong>, turn on <strong>ADB debugging</strong> and <strong>Wireless debugging</strong> (make sure watch &amp; phone/PC share the same Wi-Fi).
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">3</span>
+              <h4 style="font-size:15px;">Install <code class="inline">medha-wear.apk</code></h4>
+            </div>
+            <div class="step-art">
+              <svg width="160" height="84" viewBox="0 0 160 84" fill="none" aria-hidden="true">
+                <rect x="14" y="14" width="38" height="56" rx="8" fill="#1a1410" stroke="#ffb800" stroke-width="2"/>
+                <text x="33" y="40" text-anchor="middle" fill="#ffd166" font-size="8" font-weight="700" font-family="Montserrat,sans-serif">APK</text>
+                <text x="33" y="52" text-anchor="middle" fill="#00e68a" font-size="7" font-family="Outfit,sans-serif">Phone/PC</text>
+                <path d="M58 42h38" stroke="#e5484d" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M90 36l8 6-8 6" stroke="#e5484d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="126" cy="42" r="28" fill="#000" stroke="#00e68a" stroke-width="2.5"/>
+                <text x="126" y="40" text-anchor="middle" fill="#ffb800" font-size="9" font-weight="800" font-family="Montserrat,sans-serif">MEDHĀ</text>
+                <text x="126" y="51" text-anchor="middle" fill="#00e68a" font-size="7.5" font-family="Outfit,sans-serif">Installed ✓</text>
+              </svg>
+            </div>
+            <p class="step-body">
+              <strong>Easiest (No PC):</strong> Download <code class="inline">medha-wear.apk</code> on your Android phone, open <strong>Wear Installer 2</strong> (Play Store), pick the watch IP, and tap <em>Install</em>.<br/>
+              <strong>Or from Mac/PC:</strong>
+            </p>
+            <div class="cmd-box">
+              <span id="adb-cmd">adb connect &lt;watch-ip:port&gt; &amp;&amp; adb install -r medha-wear.apk</span>
+              <button class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="copyText('adb connect <watch-ip:port> && adb install -r medha-wear.apk')">Copy</button>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">4</span>
+              <h4 style="font-size:15px;">Pair &amp; Record (No Accidental Stops)</h4>
+            </div>
+            <div class="step-art">
+              <svg width="160" height="84" viewBox="0 0 160 84" fill="none" aria-hidden="true">
+                <rect x="10" y="22" width="66" height="40" rx="10" fill="#1a1410" stroke="#ffb800" stroke-width="1.8"/>
+                <text x="43" y="40" text-anchor="middle" fill="#ffd166" font-size="11" font-weight="800" font-family="monospace">482 915</text>
+                <text x="43" y="53" text-anchor="middle" fill="#a8988a" font-size="7" font-family="Outfit,sans-serif">6-DIGIT CODE</text>
+                <circle cx="122" cy="42" r="30" fill="#000" stroke="#e5484d" stroke-width="3" stroke-dasharray="140 48"/>
+                <text x="122" y="39" text-anchor="middle" fill="#fff" font-size="9" font-weight="800" font-family="Montserrat,sans-serif">HOLD BACK</text>
+                <text x="122" y="51" text-anchor="middle" fill="#ff6b4a" font-size="8.5" font-weight="700" font-family="Outfit,sans-serif">3s TO STOP</text>
+              </svg>
+            </div>
+            <p class="step-body">
+              Click <strong>+ Pair Watch</strong> below, type the 6-digit code on the watch once, and tap <strong>REC</strong>. To prevent accidental pauses or stops: <strong>hold the hardware Back button for 3 seconds</strong> (or double-tap Stop on screen).
+            </p>
+          </div>
         </div>
       </div>
 
@@ -598,7 +799,7 @@
         <div class="between">
           <div>
             <h3 style="margin-bottom:4px;">Pair Galaxy Watch Ultra / Phone</h3>
-            <p class="muted" style="margin:0;">Generate a 6-digit code and enter it once on your watch or phone app.</p>
+            <p class="muted" style="margin:0;">Generate a 6-digit code and enter it once on your watch or phone app (Phone APK also supports direct Google Sign-In).</p>
           </div>
           <div class="row">
             <button class="btn btn-primary btn-sm" onclick="generatePairCode('wearos')">+ Pair Watch</button>
@@ -663,6 +864,17 @@
         <button class="btn btn-secondary" onclick="closeModal('skill-modal')">Cancel</button>
         <button class="btn btn-primary" onclick="saveSkill()">Save Skill</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Image Lightbox ────────────────────────────────────── -->
+<div id="lightbox-modal" class="lightbox-backdrop" onclick="if(event.target===this)closeModal('lightbox-modal')">
+  <div class="lightbox-inner">
+    <img id="lightbox-img" class="lightbox-img" src="" alt="Generated image" />
+    <div class="row">
+      <a id="lightbox-dl" class="btn btn-primary btn-sm" download="medha-image.png" href="#">⬇ Download PNG</a>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('lightbox-modal')">Close</button>
     </div>
   </div>
 </div>
@@ -860,6 +1072,7 @@ function showApp(user) {
   renderCategoryFilters();
   loadTimeline();
   loadSkills();
+  loadVeniceModels();
   if (location.hash.startsWith('#note-')) {
     const noteId = location.hash.slice(6);
     setTimeout(() => openNoteDetail(noteId), 300);
@@ -894,7 +1107,7 @@ function switchTab(tab) {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
   if (tab === 'timeline') loadTimeline();
-  if (tab === 'agent') loadThreads();
+  if (tab === 'agent') { loadThreads(); if (!veniceModels.length) loadVeniceModels(); }
   if (tab === 'memories') loadActionItems();
   if (tab === 'watch') { loadDevices(); loadTelegramStatus(); loadSkills(); }
 }
@@ -1171,6 +1384,136 @@ async function saveQuickNote() {
 }
 
 // ── Hermes Agent ────────────────────────────────────────────────
+let veniceModels = [];
+let renderedArtifacts = {};
+let agentVoiceRec = null;
+let agentVoiceChunks = [];
+
+function copyText(text) {
+  navigator.clipboard?.writeText(text).then(() => toast('Copied to clipboard')).catch(() => toast('Copy failed'));
+}
+
+async function loadVeniceModels(forceRefresh = false) {
+  const badges = document.getElementById('model-badges');
+  try {
+    const data = await api(`/api/agent/models${forceRefresh ? '?refresh=1' : ''}`);
+    veniceModels = Array.isArray(data.models) ? data.models : [];
+    renderVeniceModelSelect();
+    if (forceRefresh) toast(`Loaded ${veniceModels.length} Venice models`);
+  } catch (e) {
+    if (badges) badges.innerHTML = `<span class="badge-pill co">Catalog offline (${esc(e.message)})</span>`;
+  }
+}
+
+function filterVeniceModels() {
+  renderVeniceModelSelect();
+}
+
+function renderVeniceModelSelect() {
+  const sel = document.getElementById('agent-model');
+  const q = (document.getElementById('model-filter')?.value || '').trim().toLowerCase();
+  const saved = localStorage.getItem('medha_agent_model') || sel.value || 'minimax-m3-preview';
+  const filtered = veniceModels.filter((m) =>
+    !q || m.id.toLowerCase().includes(q) || (m.name || '').toLowerCase().includes(q) || (m.type || '').toLowerCase().includes(q)
+  );
+  const textModels = filtered.filter((m) => m.type === 'text' || !m.type);
+  const otherModels = filtered.filter((m) => m.type && m.type !== 'text');
+  const recommendedIds = new Set(['minimax-m3-preview', 'deepseek-v3.2', 'qwen-3-7-max', 'venice-uncensored-role-play', 'gemini-3-1-pro-preview', 'llama-3.3-70b']);
+  const rec = textModels.filter((m) => recommendedIds.has(m.id));
+  const restText = textModels.filter((m) => !recommendedIds.has(m.id));
+
+  const optHtml = (m) => {
+    const tags = [];
+    if (m.supportsTools) tags.push('tools');
+    if (m.supportsVision) tags.push('vision');
+    if (m.supportsReasoning) tags.push('reason');
+    const suffix = tags.length ? ` [${tags.join('·')}]` : '';
+    return `<option value="${esc(m.id)}">${esc(m.id)}${suffix}</option>`;
+  };
+
+  let html = '';
+  if (rec.length) html += `<optgroup label="Recommended (${rec.length})">${rec.map(optHtml).join('')}</optgroup>`;
+  if (restText.length) html += `<optgroup label="All Venice Text Models (${restText.length})">${restText.map(optHtml).join('')}</optgroup>`;
+  if (otherModels.length) html += `<optgroup label="Other Venice Models (${otherModels.length})">${otherModels.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} (${esc(m.type)})</option>`).join('')}</optgroup>`;
+  if (!html) html = `<option value="minimax-m3-preview">minimax-m3-preview (Default)</option>`;
+
+  sel.innerHTML = html;
+  if ([...sel.options].some((o) => o.value === saved)) {
+    sel.value = saved;
+  } else if (sel.options.length > 0) {
+    sel.selectedIndex = 0;
+  }
+  updateModelBadges();
+}
+
+function updateModelBadges() {
+  const sel = document.getElementById('agent-model');
+  const badges = document.getElementById('model-badges');
+  if (!sel || !badges) return;
+  const id = sel.value;
+  if (id) localStorage.setItem('medha_agent_model', id);
+  const m = veniceModels.find((x) => x.id === id);
+  if (!m) {
+    badges.innerHTML = `<span class="badge-pill">${esc(id || 'minimax-m3-preview')}</span>`;
+    return;
+  }
+  const pills = [];
+  pills.push(`<span class="badge-pill">${veniceModels.length} Venice models</span>`);
+  if (m.contextTokens) pills.push(`<span class="badge-pill">${Math.round(m.contextTokens / 1000)}k ctx</span>`);
+  if (m.supportsTools) pills.push(`<span class="badge-pill em">⚙ Tools</span>`);
+  if (m.supportsVision) pills.push(`<span class="badge-pill em">👁 Vision</span>`);
+  if (m.supportsReasoning) pills.push(`<span class="badge-pill co">🧠 Reasoning</span>`);
+  if (typeof m.inputUsd === 'number') pills.push(`<span class="muted">\$${m.inputUsd}/M in</span>`);
+  badges.innerHTML = pills.join('');
+}
+
+function prefillAgent(prefix) {
+  const inp = document.getElementById('agent-input');
+  inp.value = prefix;
+  inp.focus();
+}
+function quickSendAgent(cmd) {
+  document.getElementById('agent-input').value = cmd;
+  sendAgentMessage();
+}
+
+function openLightbox(dataUrl, name) {
+  const img = document.getElementById('lightbox-img');
+  const dl = document.getElementById('lightbox-dl');
+  img.src = dataUrl;
+  dl.href = dataUrl;
+  dl.download = (name || 'medha-image').replace(/[^a-z0-9._-]+/gi, '_') + '.png';
+  document.getElementById('lightbox-modal').classList.add('open');
+}
+
+function toggleArtifactView(artId) {
+  const prev = document.getElementById(`art-prev-${artId}`);
+  const code = document.getElementById(`art-code-${artId}`);
+  const btn = document.getElementById(`art-btn-${artId}`);
+  if (!prev || !code || !btn) return;
+  const showingPreview = !prev.classList.contains('hidden');
+  prev.classList.toggle('hidden', showingPreview);
+  code.classList.toggle('hidden', !showingPreview);
+  btn.textContent = showingPreview ? 'Preview' : 'Code';
+}
+
+function copyArtifact(artId) {
+  const art = renderedArtifacts[artId];
+  if (art) copyText(art.content);
+}
+
+function downloadArtifact(artId) {
+  const art = renderedArtifacts[artId];
+  if (!art) return;
+  const ext = art.kind === 'html' ? 'html' : art.kind === 'svg' ? 'svg' : art.kind === 'markdown' ? 'md' : (art.language || 'txt');
+  const blob = new Blob([art.content], { type: art.mimeType || 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(art.name || 'artifact').replace(/[^a-z0-9._-]+/gi, '_').toLowerCase()}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 async function loadThreads() {
   try {
     const data = await api('/api/agent/threads');
@@ -1183,7 +1526,7 @@ async function loadThreads() {
 }
 function startNewThread() {
   currentThreadId = null;
-  document.getElementById('chat-messages').innerHTML = `<div class="muted" style="text-align:center;margin:auto;">Fresh Hermes thread ready. Ask anything!</div>`;
+  document.getElementById('chat-messages').innerHTML = `<div class="muted" style="text-align:center;margin:auto;">Fresh Hermes thread ready. Ask anything, generate images, or create interactive artifacts!</div>`;
   document.querySelectorAll('.thread-item').forEach((b) => b.classList.remove('active'));
 }
 async function openThread(id) {
@@ -1196,13 +1539,45 @@ async function openThread(id) {
 }
 function renderMessages(msgs) {
   const el = document.getElementById('chat-messages');
+  renderedArtifacts = {};
+  let artSeq = 0;
   el.innerHTML = msgs.map((m) => {
     const isUser = m.role === 'user';
     const tools = Array.isArray(m.tool_calls_json) ? m.tool_calls_json : [];
     const media = Array.isArray(m.media_json) ? m.media_json : [];
     const toolHtml = tools.length ? `<div class="tool-trace">${tools.map((t) => `<span class="tool-pill ${t.ok?'':'err'}">⚙ ${esc(t.name)}</span>`).join('')}</div>` : '';
     const mediaHtml = media.map((x) => {
-      if (x.type === 'image' && x.data) return `<img class="media-img" src="data:${esc(x.mimeType||'image/png')};base64,${x.data}" />`;
+      if (x.type === 'image' && x.data) {
+        const dataUrl = `data:${x.mimeType || 'image/png'};base64,${x.data}`;
+        const fname = (x.name || 'medha-image').replace(/[^a-z0-9._-]+/gi, '_') + '.png';
+        return `<div class="media-img-wrap">
+          <img class="media-img" src="${dataUrl}" onclick="openLightbox(this.src, '${esc(x.name || 'medha-image')}')" />
+          <div class="media-actions">
+            <a class="btn btn-secondary btn-sm" download="${esc(fname)}" href="${dataUrl}">⬇ Download PNG</a>
+          </div>
+        </div>`;
+      }
+      if (x.type === 'artifact' && x.content) {
+        const artId = `a${++artSeq}`;
+        renderedArtifacts[artId] = x;
+        const canPreview = x.kind === 'html' || x.kind === 'svg';
+        const previewSrc = x.kind === 'svg'
+          ? `<!doctype html><html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#120f0d;">${x.content}</body></html>`
+          : x.content;
+        return `<div class="artifact-card">
+          <div class="artifact-head">
+            <span class="artifact-title">📄 ${esc(x.name || 'Artifact')} <span class="badge-pill">${esc((x.kind || 'code').toUpperCase())}</span></span>
+            <div class="row" style="gap:5px;">
+              ${canPreview ? `<button id="art-btn-${artId}" type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="toggleArtifactView('${artId}')">Code</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="copyArtifact('${artId}')">Copy</button>
+              <button type="button" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="downloadArtifact('${artId}')">⬇ Download</button>
+            </div>
+          </div>
+          ${canPreview ? `<iframe id="art-prev-${artId}" class="artifact-frame" sandbox="allow-scripts" srcdoc="${esc(previewSrc)}"></iframe>` : ''}
+          ${x.kind === 'markdown' ? `<div id="art-prev-${artId}" class="artifact-md">${esc(x.content)}</div>` : ''}
+          <pre id="art-code-${artId}" class="artifact-code ${canPreview || x.kind === 'markdown' ? 'hidden' : ''}">${esc(x.content)}</pre>
+        </div>`;
+      }
       if (x.type === 'audio' && x.data) return `<audio controls style="width:100%;margin-top:8px;" src="data:${esc(x.mimeType||'audio/mpeg')};base64,${x.data}"></audio>`;
       if (x.type === 'link' && x.url) return `<div style="margin-top:6px;"><a href="${esc(x.url)}" target="_blank" rel="noopener">↗ ${esc(x.name || x.url)}</a></div>`;
       return '';
@@ -1211,11 +1586,73 @@ function renderMessages(msgs) {
   }).join('');
   el.scrollTop = el.scrollHeight;
 }
+
+async function toggleAgentVoice() {
+  const btn = document.getElementById('agent-mic-btn');
+  if (agentVoiceRec && agentVoiceRec.state === 'recording') {
+    agentVoiceRec.stop();
+    btn.classList.remove('recording');
+    btn.textContent = '…';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    agentVoiceChunks = [];
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    agentVoiceRec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    agentVoiceRec.ondataavailable = (e) => { if (e.data.size) agentVoiceChunks.push(e.data); };
+    agentVoiceRec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(agentVoiceChunks, { type: (agentVoiceRec.mimeType || mime || 'audio/webm').split(';')[0] });
+      const fd = new FormData();
+      fd.append('audio', blob, 'hermes-voice.webm');
+      fd.append('source', 'web');
+      if (currentThreadId) fd.append('threadId', currentThreadId);
+      fd.append('model', document.getElementById('agent-model').value);
+      try {
+        const out = await api('/api/agent/voice?tts=1', { method: 'POST', body: fd });
+        currentThreadId = out.threadId;
+        await openThread(currentThreadId);
+        loadThreads();
+        if (out.ttsAudioBase64) {
+          new Audio(`data:audio/mpeg;base64,${out.ttsAudioBase64}`).play().catch(() => {});
+        }
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        btn.textContent = '🎙';
+      }
+    };
+    agentVoiceRec.start(500);
+    btn.classList.add('recording');
+    btn.textContent = '⏹';
+    toast('Listening… tap stop to send to Hermes');
+  } catch (e) {
+    toast('Microphone unavailable');
+  }
+}
+
 async function sendAgentMessage() {
   const inp = document.getElementById('agent-input');
-  const msg = inp.value.trim();
+  let msg = inp.value.trim();
   if (!msg) return;
   inp.value = '';
+
+  // Telegram slash-command parity in Web Hermes chat
+  if (msg === '/new') {
+    startNewThread();
+    toast('Started a fresh Hermes thread');
+    return;
+  }
+  if (msg === '/digest') msg = 'Give me my daily digest for the last 24 hours from my voice notes and open action items.';
+  else if (msg === '/tasks') msg = 'List all my open action items and highlight top priorities.';
+  else if (msg.startsWith('/notes')) {
+    const q = msg.slice(6).trim();
+    msg = q ? `Search my voice notes for "${q}" and summarize what I said.` : 'List my 5 most recent voice notes with short summaries.';
+  } else if (msg === '/skills') {
+    msg = 'List all my enabled Medhā skills and briefly explain what each one does.';
+  }
+
   const btn = document.getElementById('agent-send-btn');
   btn.disabled = true; btn.textContent = '…';
   const box = document.getElementById('chat-messages');

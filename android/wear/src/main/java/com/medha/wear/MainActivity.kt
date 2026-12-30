@@ -8,11 +8,14 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Base64
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -32,11 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.*
 import com.medha.shared.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -44,6 +52,51 @@ import java.io.File
 private enum class WatchRoute { RECORDER, HERMES, NOTES, PAIR }
 
 class MainActivity : ComponentActivity() {
+    private val backHoldProgress = mutableStateOf(0f)
+    private var backHoldJob: Job? = null
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && RecordingForegroundService.state.value.isRecording) {
+            if (event?.repeatCount == 0 && backHoldJob == null) {
+                backHoldJob = lifecycleScope.launch {
+                    val totalMs = 3000L
+                    val stepMs = 50L
+                    var elapsed = 0L
+                    vibrate(this@MainActivity, 18)
+                    while (elapsed < totalMs) {
+                        delay(stepMs)
+                        elapsed += stepMs
+                        backHoldProgress.value = (elapsed.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+                        if (elapsed == 1000L) vibrate(this@MainActivity, 25)
+                        if (elapsed == 2000L) vibrate(this@MainActivity, 35)
+                    }
+                    vibrate(this@MainActivity, 85)
+                    RecordingForegroundService.stop(this@MainActivity)
+                    backHoldProgress.value = 0f
+                    backHoldJob = null
+                }
+            }
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && (backHoldJob != null || RecordingForegroundService.state.value.isRecording)) {
+            backHoldJob?.cancel()
+            backHoldJob = null
+            backHoldProgress.value = 0f
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    override fun onDestroy() {
+        backHoldJob?.cancel()
+        backHoldJob = null
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val startRoute = when (intent?.getStringExtra("route")) {
@@ -58,6 +111,7 @@ class MainActivity : ComponentActivity() {
             val api = remember { MedhaApiClient(prefs) }
             var route by remember { mutableStateOf(if (prefs.isPaired) startRoute else WatchRoute.PAIR) }
             val recState by RecordingForegroundService.state.collectAsState()
+            val holdProgress by backHoldProgress
 
             // Keep screen gently awake only while actively viewing an active recording;
             // the ForegroundService + PARTIAL_WAKE_LOCK keeps recording alive even when screen turns off!
@@ -79,6 +133,7 @@ class MainActivity : ComponentActivity() {
                         WatchRoute.RECORDER -> RecorderScreen(
                             state = recState,
                             isPaired = prefs.isPaired,
+                            backHoldProgress = holdProgress,
                             onNavigate = { route = it }
                         )
                         WatchRoute.HERMES -> HermesWatchScreen(
@@ -106,10 +161,35 @@ class MainActivity : ComponentActivity() {
 private fun RecorderScreen(
     state: RecordingUiState,
     isPaired: Boolean,
+    backHoldProgress: Float,
     onNavigate: (WatchRoute) -> Unit
 ) {
     val ctx = LocalContext.current
     var mode by remember { mutableStateOf(RecordingMode.NOTE) }
+    var stopArmed by remember { mutableStateOf(false) }
+    var pauseArmed by remember { mutableStateOf(false) }
+
+    // Block accidental quick Back/swipe-back while recording (hold Back 3s to stop)
+    BackHandler(enabled = state.isRecording) {}
+
+    LaunchedEffect(stopArmed) {
+        if (stopArmed) {
+            delay(4000L)
+            stopArmed = false
+        }
+    }
+    LaunchedEffect(pauseArmed) {
+        if (pauseArmed) {
+            delay(4000L)
+            pauseArmed = false
+        }
+    }
+    LaunchedEffect(state.isRecording) {
+        if (!state.isRecording) {
+            stopArmed = false
+            pauseArmed = false
+        }
+    }
 
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -122,8 +202,14 @@ private fun RecorderScreen(
 
     fun startOrStop() {
         if (state.isRecording) {
-            vibrate(ctx, 50)
-            RecordingForegroundService.stop(ctx)
+            if (!stopArmed) {
+                stopArmed = true
+                vibrate(ctx, 22)
+            } else {
+                stopArmed = false
+                vibrate(ctx, 60)
+                RecordingForegroundService.stop(ctx)
+            }
         } else {
             val needed = mutableListOf(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -141,119 +227,203 @@ private fun RecorderScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Top mode chip / status
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFF1A1410))
-                    .border(0.75.dp, Color(0x66FFB800), RoundedCornerShape(99.dp))
-                    .clickable(enabled = !state.isRecording) { mode = mode.next() }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            // Top mode chip / status
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = if (state.isRecording) state.mode.label else "${mode.label} ↻",
-                    color = Color(0xFFFFD166),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            if (!isPaired) {
-                Text("Unpaired", color = Color(0xFFFF6B4A), fontSize = 10.sp)
-            }
-        }
-
-        // Hero circular Record / Stop button with live amplitude halo
-        val haloSize = (92f + state.amplitude * 22f).dp
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(116.dp)) {
-            if (state.isRecording) {
                 Box(
                     modifier = Modifier
-                        .size(haloSize)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Color(0xFF1A1410))
+                        .border(0.75.dp, Color(0x66FFB800), RoundedCornerShape(99.dp))
+                        .clickable(enabled = !state.isRecording) { mode = mode.next() }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = if (state.isRecording) state.mode.label else "${mode.label} ↻",
+                        color = Color(0xFFFFD166),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (!isPaired) {
+                    Text("Unpaired", color = Color(0xFFFF6B4A), fontSize = 10.sp)
+                }
+            }
+
+            // Hero circular Record / Stop button with live amplitude halo
+            val haloSize = (92f + state.amplitude * 22f).dp
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(116.dp)) {
+                if (state.isRecording) {
+                    Box(
+                        modifier = Modifier
+                            .size(haloSize)
+                            .clip(CircleShape)
+                            .background(Color(0x44FF3355))
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(86.dp)
                         .clip(CircleShape)
-                        .background(Color(0x44FF3355))
+                        .background(
+                            if (state.isRecording) {
+                                if (stopArmed) {
+                                    Brush.linearGradient(listOf(Color(0xFFD91E41), Color(0xFFFF8800)))
+                                } else {
+                                    Brush.linearGradient(listOf(Color(0xFFFF2E54), Color(0xFFFF6B35)))
+                                }
+                            } else {
+                                Brush.linearGradient(listOf(Color(0xFFFFB800), Color(0xFFFF5533)))
+                            }
+                        )
+                        .border(
+                            width = if (stopArmed) 2.5.dp else 0.dp,
+                            color = if (stopArmed) Color(0xFFFFE066) else Color.Transparent,
+                            shape = CircleShape
+                        )
+                        .clickable { startOrStop() }
+                ) {
+                    Text(
+                        text = when {
+                            !state.isRecording -> "REC"
+                            stopArmed -> "TAP\nSTOP"
+                            else -> "STOP"
+                        },
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (stopArmed) 13.sp else 16.sp,
+                        lineHeight = 14.sp,
+                        textAlign = TextAlign.Center,
+                        letterSpacing = 0.8.sp
+                    )
+                }
+            }
+
+            // Elapsed timer (max 60:00)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "${Formatters.mmSs(state.elapsedSec)} / 60:00",
+                    color = if (state.isRecording) Color.White else Color(0xFFFFE4B5),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = when {
+                        stopArmed -> "Tap STOP again to end"
+                        pauseArmed -> "Tap Pause again to pause"
+                        state.isRecording -> "Hold Back 3s · ★${state.bookmarksCount} · c:${state.chunksUploaded}/${state.chunksCreated}"
+                        else -> state.statusText
+                    },
+                    color = if (stopArmed || pauseArmed) Color(0xFFFFB800) else Color(0xFF00E68A),
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(86.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (state.isRecording) {
-                            Brush.linearGradient(listOf(Color(0xFFFF2E54), Color(0xFFFF6B35)))
+
+            // Bottom controls
+            if (state.isRecording) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CompactChip(
+                        onClick = {
+                            if (state.isPaused) {
+                                pauseArmed = false
+                                vibrate(ctx, 20)
+                                RecordingForegroundService.togglePause(ctx)
+                            } else if (!pauseArmed) {
+                                pauseArmed = true
+                                vibrate(ctx, 18)
+                            } else {
+                                pauseArmed = false
+                                vibrate(ctx, 30)
+                                RecordingForegroundService.togglePause(ctx)
+                            }
+                        },
+                        label = {
+                            Text(
+                                text = when {
+                                    state.isPaused -> "Resume"
+                                    pauseArmed -> "Confirm?"
+                                    else -> "Pause"
+                                },
+                                fontSize = 11.sp
+                            )
+                        },
+                        colors = if (pauseArmed) {
+                            ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFE5484D))
                         } else {
-                            Brush.linearGradient(listOf(Color(0xFFFFB800), Color(0xFFFF5533)))
+                            ChipDefaults.secondaryChipColors()
                         }
                     )
-                    .clickable { startOrStop() }
+                    CompactChip(
+                        onClick = {
+                            vibrate(ctx, 40)
+                            RecordingForegroundService.bookmark(ctx, "Highlight")
+                        },
+                        label = { Text("★ Pin", fontSize = 11.sp) },
+                        colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFD9820B))
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MiniNavPill("Hermes") { onNavigate(WatchRoute.HERMES) }
+                    MiniNavPill("Notes") { onNavigate(WatchRoute.NOTES) }
+                    MiniNavPill("Pair") { onNavigate(WatchRoute.PAIR) }
+                }
+            }
+        }
+
+        // Hardware Back-button 3-second hold circular progress ring overlay
+        if (backHoldProgress > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xAA000000)),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = if (state.isRecording) "STOP" else "REC",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp,
-                    letterSpacing = 1.sp
-                )
-            }
-        }
-
-        // Elapsed timer (max 60:00)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "${Formatters.mmSs(state.elapsedSec)} / 60:00",
-                color = if (state.isRecording) Color.White else Color(0xFFFFE4B5),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = if (state.isRecording) {
-                    "c:${state.chunksUploaded}/${state.chunksCreated} · ★${state.bookmarksCount}"
-                } else {
-                    state.statusText
-                },
-                color = Color(0xFF00E68A),
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        // Bottom controls
-        if (state.isRecording) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CompactChip(
-                    onClick = {
-                        vibrate(ctx, 20)
-                        RecordingForegroundService.togglePause(ctx)
-                    },
-                    label = { Text(if (state.isPaused) "Resume" else "Pause", fontSize = 11.sp) },
-                    colors = ChipDefaults.secondaryChipColors()
-                )
-                CompactChip(
-                    onClick = {
-                        vibrate(ctx, 40)
-                        RecordingForegroundService.bookmark(ctx, "Highlight")
-                    },
-                    label = { Text("★ Pin", fontSize = 11.sp) },
-                    colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFD9820B))
-                )
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniNavPill("Hermes") { onNavigate(WatchRoute.HERMES) }
-                MiniNavPill("Notes") { onNavigate(WatchRoute.NOTES) }
-                MiniNavPill("Pair") { onNavigate(WatchRoute.PAIR) }
+                Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+                    drawArc(
+                        color = Color(0x33FFB800),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        brush = Brush.sweepGradient(listOf(Color(0xFFFFB800), Color(0xFFFF3355), Color(0xFFFF6B35))),
+                        startAngle = -90f,
+                        sweepAngle = 360f * backHoldProgress,
+                        useCenter = false,
+                        style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                val secsLeft = (3 - (backHoldProgress * 3f).toInt()).coerceIn(1, 3)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "${secsLeft}s",
+                        color = Color(0xFFFFB800),
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "Keep holding Back\nto stop recording",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

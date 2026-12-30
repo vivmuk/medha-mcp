@@ -24,6 +24,58 @@ export function buildAgentRouters(client: VeniceClient, cfg: Config): {
   const agentRouter = express.Router()
   agentRouter.use(requireAppAuth)
 
+  let modelsCache: { fetchedAt: number; models: unknown[] } | null = null
+
+  agentRouter.get('/models', async (req, res) => {
+    const force = req.query.refresh === '1'
+    if (!force && modelsCache && Date.now() - modelsCache.fetchedAt < 5 * 60 * 1000) {
+      res.json({ models: modelsCache.models, cached: true })
+      return
+    }
+    try {
+      const resp = await client.get<{
+        data?: Array<{
+          id: string
+          type?: string
+          model_spec?: {
+            name?: string
+            availableContextTokens?: number
+            capabilities?: {
+              supportsFunctionCalling?: boolean
+              supportsVision?: boolean
+              supportsReasoning?: boolean
+              supportsWebSearch?: boolean
+            }
+            pricing?: { input?: { usd?: number }; output?: { usd?: number } }
+            traits?: string[]
+          }
+        }>
+      }>('/v1/models?type=all')
+      const all = (resp?.data || []).map((m) => ({
+        id: m.id,
+        type: m.type || 'text',
+        name: m.model_spec?.name || m.id,
+        contextTokens: m.model_spec?.availableContextTokens ?? null,
+        supportsTools: Boolean(m.model_spec?.capabilities?.supportsFunctionCalling),
+        supportsVision: Boolean(m.model_spec?.capabilities?.supportsVision),
+        supportsReasoning: Boolean(m.model_spec?.capabilities?.supportsReasoning),
+        traits: m.model_spec?.traits || [],
+        inputUsd: m.model_spec?.pricing?.input?.usd ?? null,
+        outputUsd: m.model_spec?.pricing?.output?.usd ?? null,
+      }))
+      // Sort text/chat models first alphabetically, then other types
+      all.sort((a, b) => {
+        if (a.type === 'text' && b.type !== 'text') return -1
+        if (a.type !== 'text' && b.type === 'text') return 1
+        return a.id.localeCompare(b.id)
+      })
+      modelsCache = { fetchedAt: Date.now(), models: all }
+      res.json({ models: all, cached: false })
+    } catch (err) {
+      res.status(500).json({ error: (err as Error).message })
+    }
+  })
+
   agentRouter.get('/threads', async (_req, res) => {
     try {
       const r = await queryDb(
