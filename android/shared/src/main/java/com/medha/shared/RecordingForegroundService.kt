@@ -142,23 +142,44 @@ class RecordingForegroundService : Service() {
         val r = recorder
         val sessionId = localSessionId
         val totalElapsed = r?.elapsedSec() ?: _state.value.elapsedSec
-        r?.stopAndJoin(4000L)
+        val src = currentSource
+        val modeApi = currentMode.apiValue
+        val modeKeep = currentMode
         recorder = null
-        if (sessionId != null) {
-            queue.enqueueFinish(sessionId, null, totalElapsed, currentSource, currentMode.apiValue)
-        }
         localSessionId = null
-        _state.update {
-            it.copy(
-                isRecording = false,
-                isPaused = false,
-                amplitude = 0f,
-                statusText = "Syncing to Medhā…"
-            )
-        }
-        releaseWakeLock()
+
+        // Reset UI state immediately so the watch/phone is ready for the next recording right away
+        _state.value = RecordingUiState(
+            isRecording = false,
+            isPaused = false,
+            mode = modeKeep,
+            elapsedSec = 0,
+            amplitude = 0f,
+            chunksCreated = 0,
+            chunksUploaded = 0,
+            bookmarksCount = 0,
+            activeSessionId = null,
+            statusText = "Ready · Tap REC"
+        )
+
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+
+        // Flush final WAV chunk & enqueue upload off the main thread so the UI never freezes
+        Thread({
+            try {
+                r?.stopAndJoin(3500L)
+                if (sessionId != null) {
+                    queue.enqueueFinish(sessionId, null, totalElapsed, src, modeApi)
+                }
+            } catch (_: Exception) {
+            } finally {
+                releaseWakeLock()
+                // Only stop the service if a new recording hasn't already started
+                if (recorder == null) {
+                    stopSelf()
+                }
+            }
+        }, "medha-stop-flush").start()
     }
 
     private fun releaseWakeLock() {
@@ -230,7 +251,7 @@ class RecordingForegroundService : Service() {
         val state: StateFlow<RecordingUiState> = _state.asStateFlow()
 
         fun notifyChunkUploaded() {
-            _state.update { it.copy(chunksUploaded = it.chunksUploaded + 1) }
+            _state.update { if (it.isRecording) it.copy(chunksUploaded = it.chunksUploaded + 1) else it }
         }
 
         fun start(context: Context, source: String, mode: RecordingMode) {
@@ -247,7 +268,12 @@ class RecordingForegroundService : Service() {
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, RecordingForegroundService::class.java).setAction(ACTION_STOP))
+            val sent = runCatching {
+                context.startService(Intent(context, RecordingForegroundService::class.java).setAction(ACTION_STOP))
+            }.isSuccess
+            if (!sent) {
+                _state.value = RecordingUiState(statusText = "Ready · Tap REC")
+            }
         }
 
         fun togglePause(context: Context) {

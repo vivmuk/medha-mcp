@@ -41,8 +41,9 @@ export interface EnrichmentResult {
 }
 
 export function getAgentModel(cfg: Config): string {
-  const m = process.env.VENICE_AGENT_MODEL?.trim() || cfg.defaultChatModel || 'minimax-m3-preview'
+  const m = process.env.VENICE_AGENT_MODEL?.trim() || 'deepseek-v4-1-flash-1214'
   // Venice key policy: never silently default to claude-* or gpt-* models.
+  void cfg
   return m
 }
 

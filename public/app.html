@@ -311,24 +311,79 @@
   .rec-timer { font-family: 'Montserrat', sans-serif; font-size: 32px; font-weight: 800; margin-top: 14px; font-variant-numeric: tabular-nums; }
 
   /* ── Hermes Agent Chat ───────────────────────── */
-  .agent-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; min-height: 540px; }
+  .agent-layout { display: grid; grid-template-columns: 230px 1fr; gap: 16px; min-height: 640px; }
   @media (max-width: 760px) { .agent-layout { grid-template-columns: 1fr; } }
-  .thread-list { padding: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; }
+  .thread-list { padding: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 76vh; overflow-y: auto; }
   .thread-item {
     text-align: left; border: none; background: transparent; padding: 9px 12px; border-radius: 12px;
     color: var(--ink-2); font-size: 13px; font-weight: 500;
+    width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;
   }
-  .thread-item:hover { background: rgba(255,255,255,0.75); }
-  .thread-item.active { background: var(--gold-l); color: var(--gold); font-weight: 600; }
-  .chat-panel { display: flex; flex-direction: column; padding: 16px; min-height: 540px; }
-  .chat-messages { flex: 1; overflow-y: auto; max-height: 440px; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; margin-bottom: 12px; }
-  .bubble { padding: 12px 15px; border-radius: 18px; max-width: 88%; white-space: pre-wrap; word-break: break-word; font-size: 14.5px; }
-  .bubble-user { align-self: flex-end; background: linear-gradient(135deg, #e58a1c, #e5484d); color: white; border-bottom-right-radius: 6px; }
-  .bubble-assistant { align-self: flex-start; background: rgba(255,255,255,0.94); border: 1px solid rgba(85,68,58,0.09); border-bottom-left-radius: 6px; color: var(--foreground); }
-  .tool-trace { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-  .tool-pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--emerald-l); color: #0e7a50; font-weight: 600; }
+  .thread-item:hover { background: rgba(255,255,255,0.82); }
+  .thread-item.active { background: var(--gold-l); color: #9c5607; font-weight: 700; }
+  .chat-panel { display: flex; flex-direction: column; padding: 16px 18px; min-height: 640px; }
+  .chat-messages { flex: 1; overflow-y: auto; max-height: 60vh; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; margin-bottom: 12px; }
+  .bubble { padding: 14px 18px; border-radius: 20px; word-break: break-word; font-size: 14.5px; line-height: 1.65; }
+  .bubble-user {
+    align-self: flex-end; max-width: 82%; white-space: pre-wrap;
+    background: linear-gradient(135deg, #e58a1c, #e5484d); color: white; border-bottom-right-radius: 6px;
+    box-shadow: 0 4px 14px rgba(229, 72, 77, 0.22);
+  }
+  .bubble-assistant {
+    align-self: flex-start; max-width: 96%; width: fit-content;
+    background: rgba(255,255,255,0.96); border: 1px solid rgba(217, 130, 11, 0.14);
+    border-bottom-left-radius: 6px; color: var(--foreground);
+    box-shadow: 0 4px 18px rgba(154, 92, 42, 0.07);
+  }
+  .tool-trace { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .tool-pill { font-size: 11px; padding: 2px 9px; border-radius: 99px; background: var(--emerald-l); color: #0e7a50; font-weight: 600; }
   .tool-pill.err { background: var(--rose-l); color: var(--rose); }
-  .media-img { max-width: 100%; border-radius: 14px; margin-top: 8px; border: 1px solid rgba(85,68,58,0.1); }
+
+  /* ── Rich Markdown Typography ────────────────── */
+  .md-body > :first-child { margin-top: 0; }
+  .md-body > :last-child { margin-bottom: 0; }
+  .md-body p { margin: 0 0 10px; }
+  .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+    font-family: 'Montserrat', 'Outfit', sans-serif; color: var(--foreground);
+    margin: 16px 0 8px; line-height: 1.3;
+  }
+  .md-body h1 { font-size: 19px; border-bottom: 1px solid rgba(217,130,11,0.18); padding-bottom: 5px; }
+  .md-body h2 { font-size: 16.5px; color: #9c5607; }
+  .md-body h3 { font-size: 15px; }
+  .md-body strong { color: #1d1510; font-weight: 700; }
+  .md-body em { color: var(--ink-2); }
+  .md-body ul, .md-body ol { margin: 6px 0 12px; padding-left: 20px; }
+  .md-body li { margin: 5px 0; padding-left: 2px; }
+  .md-body li::marker { color: var(--gold); font-weight: 700; }
+  .md-body blockquote {
+    margin: 10px 0; padding: 10px 14px; border-left: 3.5px solid var(--gold);
+    background: var(--gold-l); border-radius: 0 12px 12px 0; color: var(--ink-2);
+  }
+  .md-body hr { border: none; border-top: 1px solid rgba(217, 130, 11, 0.22); margin: 14px 0; }
+  .md-body a { color: var(--flame); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+  .md-body code.md-inline {
+    background: rgba(217, 130, 11, 0.13); color: #9c5607; padding: 1.5px 6px; border-radius: 6px;
+    font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .md-code-wrap { margin: 10px 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(217,130,11,0.22); background: #181310; }
+  .md-code-head {
+    display: flex; justify-content: space-between; align-items: center; padding: 5px 12px;
+    background: #241c17; color: #ffd166; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .md-code-head button {
+    border: none; background: rgba(255,255,255,0.12); color: #fff5e1; border-radius: 6px;
+    padding: 2px 8px; font-size: 11px; font-weight: 600;
+  }
+  .md-code-head button:hover { background: rgba(255,184,0,0.3); }
+  .md-code-wrap pre {
+    margin: 0; padding: 12px 14px; overflow-x: auto; color: #fff4e0; font-size: 12.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .md-table-wrap { overflow-x: auto; margin: 10px 0; border-radius: 12px; border: 1px solid rgba(217,130,11,0.2); }
+  .md-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .md-table th { background: var(--gold-l); color: #8c4d06; text-align: left; padding: 8px 11px; font-weight: 700; border-bottom: 1px solid rgba(217,130,11,0.2); }
+  .md-table td { padding: 7px 11px; border-bottom: 1px solid rgba(85,68,58,0.08); }
+  .md-table tr:last-child td { border-bottom: none; }
 
   /* ── Modal ───────────────────────────────────── */
   .modal-backdrop {
@@ -602,7 +657,7 @@
               <div class="model-bar">
                 <input id="model-filter" class="input model-search" placeholder="Filter Venice models…" oninput="filterVeniceModels()" />
                 <select id="agent-model" class="input model-select" onchange="updateModelBadges()">
-                  <option value="minimax-m3-preview">minimax-m3-preview (Default)</option>
+                  <option value="deepseek-v4-1-flash-1214">deepseek-v4-1-flash-1214 (Default)</option>
                 </select>
                 <button class="btn btn-secondary btn-sm" style="padding:5px 9px;" title="Refresh live Venice model catalog" onclick="loadVeniceModels(true)">↻</button>
                 <select id="agent-skill" class="input model-select" style="max-width:170px;">
@@ -1384,13 +1439,152 @@ async function saveQuickNote() {
 }
 
 // ── Hermes Agent ────────────────────────────────────────────────
+const DEFAULT_AGENT_MODEL = 'deepseek-v4-1-flash-1214';
 let veniceModels = [];
 let renderedArtifacts = {};
+let renderedCodeBlocks = {};
 let agentVoiceRec = null;
 let agentVoiceChunks = [];
 
 function copyText(text) {
   navigator.clipboard?.writeText(text).then(() => toast('Copied to clipboard')).catch(() => toast('Copy failed'));
+}
+function copyCodeBlock(id) {
+  const txt = renderedCodeBlocks[id];
+  if (txt !== undefined) copyText(txt);
+}
+
+function renderInlineMd(raw) {
+  let s = esc(raw);
+  // Inline code first so asterisks inside code aren't parsed
+  const codeSlots = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => {
+    const idx = codeSlots.length;
+    codeSlots.push(`<code class="md-inline">${c}</code>`);
+    return `\u0000CODE${idx}\u0000`;
+  });
+  // Links [label](url) — allow only http/https/mailto
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // Bold **text** or __text__
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  // Italic *text*
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  // Restore inline code
+  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeSlots[Number(i)] || '');
+  return s;
+}
+
+function renderMarkdown(md) {
+  const src = String(md || '').replace(/\r\n/g, '\n').trim();
+  if (!src) return '';
+
+  // Extract fenced code blocks into placeholders
+  const fenceSlots = [];
+  const withoutFences = src.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const id = `cb_${Date.now().toString(36)}_${fenceSlots.length}_${Math.random().toString(36).slice(2, 6)}`;
+    renderedCodeBlocks[id] = code.replace(/\n$/, '');
+    const slotIdx = fenceSlots.length;
+    fenceSlots.push(
+      `<div class="md-code-wrap"><div class="md-code-head"><span>${esc(lang || 'code')}</span><button type="button" onclick="copyCodeBlock('${id}')">Copy</button></div><pre>${esc(code.replace(/\n$/, ''))}</pre></div>`
+    );
+    return `\n\u0000FENCE${slotIdx}\u0000\n`;
+  });
+
+  const lines = withoutFences.split('\n');
+  const out = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) { i++; continue; }
+
+    // Fenced code block placeholder
+    const fenceM = trimmed.match(/^\u0000FENCE(\d+)\u0000$/);
+    if (fenceM) {
+      out.push(fenceSlots[Number(fenceM[1])] || '');
+      i++; continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      out.push('<hr />');
+      i++; continue;
+    }
+
+    // Headings # .. ####
+    const hM = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (hM) {
+      const lvl = hM[1].length;
+      out.push(`<h${lvl}>${renderInlineMd(hM[2])}</h${lvl}>`);
+      i++; continue;
+    }
+
+    // Blockquote
+    if (trimmed.startsWith('>')) {
+      const qLines = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        qLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      out.push(`<blockquote>${qLines.map((l) => renderInlineMd(l)).join('<br/>')}</blockquote>`);
+      continue;
+    }
+
+    // Markdown table
+    if (trimmed.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+      const parseRow = (r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      const headers = parseRow(trimmed);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().includes('|')) {
+        rows.push(parseRow(lines[i]));
+        i++;
+      }
+      out.push(
+        `<div class="md-table-wrap"><table class="md-table"><thead><tr>${headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      );
+      continue;
+    }
+
+    // Unordered list (- or * or •)
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i++;
+      }
+      out.push(`<ul>${items.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ul>`);
+      continue;
+    }
+
+    // Ordered list (1. 2. ...)
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      out.push(`<ol>${items.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ol>`);
+      continue;
+    }
+
+    // Paragraph (collect consecutive plain lines)
+    const pLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^(#{1,4}\s+|[-*•]\s+|\d+\.\s+|>|-{3,}$|\*{3,}$|\u0000FENCE\d+\u0000$)/.test(lines[i].trim())
+    ) {
+      pLines.push(lines[i].trim());
+      i++;
+    }
+    out.push(`<p>${pLines.map((l) => renderInlineMd(l)).join('<br/>')}</p>`);
+  }
+
+  return `<div class="md-body">${out.join('')}</div>`;
 }
 
 async function loadVeniceModels(forceRefresh = false) {
@@ -1412,14 +1606,29 @@ function filterVeniceModels() {
 function renderVeniceModelSelect() {
   const sel = document.getElementById('agent-model');
   const q = (document.getElementById('model-filter')?.value || '').trim().toLowerCase();
-  const saved = localStorage.getItem('medha_agent_model') || sel.value || 'minimax-m3-preview';
+  const stored = localStorage.getItem('medha_agent_model');
+  const saved = (!stored || stored === 'minimax-m3-preview') ? DEFAULT_AGENT_MODEL : stored;
   const filtered = veniceModels.filter((m) =>
     !q || m.id.toLowerCase().includes(q) || (m.name || '').toLowerCase().includes(q) || (m.type || '').toLowerCase().includes(q)
   );
   const textModels = filtered.filter((m) => m.type === 'text' || !m.type);
   const otherModels = filtered.filter((m) => m.type && m.type !== 'text');
-  const recommendedIds = new Set(['minimax-m3-preview', 'deepseek-v3.2', 'qwen-3-7-max', 'venice-uncensored-role-play', 'gemini-3-1-pro-preview', 'llama-3.3-70b']);
-  const rec = textModels.filter((m) => recommendedIds.has(m.id));
+  const recommendedIds = new Set([
+    'deepseek-v4-1-flash-1214',
+    'deepseek-v4-1-flash-1214-unrestricted',
+    'deepseek-v3.2',
+    'qwen-3-7-max',
+    'minimax-m3-preview',
+    'venice-uncensored-role-play',
+    'gemini-3-1-pro-preview',
+  ]);
+  const rec = textModels.filter((m) => recommendedIds.has(m.id)).sort((a, b) => {
+    if (a.id === DEFAULT_AGENT_MODEL) return -1;
+    if (b.id === DEFAULT_AGENT_MODEL) return 1;
+    if (a.id.startsWith(DEFAULT_AGENT_MODEL)) return -1;
+    if (b.id.startsWith(DEFAULT_AGENT_MODEL)) return 1;
+    return a.id.localeCompare(b.id);
+  });
   const restText = textModels.filter((m) => !recommendedIds.has(m.id));
 
   const optHtml = (m) => {
@@ -1435,12 +1644,17 @@ function renderVeniceModelSelect() {
   if (rec.length) html += `<optgroup label="Recommended (${rec.length})">${rec.map(optHtml).join('')}</optgroup>`;
   if (restText.length) html += `<optgroup label="All Venice Text Models (${restText.length})">${restText.map(optHtml).join('')}</optgroup>`;
   if (otherModels.length) html += `<optgroup label="Other Venice Models (${otherModels.length})">${otherModels.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} (${esc(m.type)})</option>`).join('')}</optgroup>`;
-  if (!html) html = `<option value="minimax-m3-preview">minimax-m3-preview (Default)</option>`;
+  if (!html) html = `<option value="${DEFAULT_AGENT_MODEL}">${DEFAULT_AGENT_MODEL} (Default)</option>`;
 
   sel.innerHTML = html;
-  if ([...sel.options].some((o) => o.value === saved)) {
-    sel.value = saved;
-  } else if (sel.options.length > 0) {
+  const opts = [...sel.options];
+  const exact = opts.find((o) => o.value === saved);
+  const prefix = !exact ? opts.find((o) => o.value.startsWith(DEFAULT_AGENT_MODEL)) : null;
+  if (exact) {
+    sel.value = exact.value;
+  } else if (prefix) {
+    sel.value = prefix.value;
+  } else if (opts.length > 0) {
     sel.selectedIndex = 0;
   }
   updateModelBadges();
@@ -1454,7 +1668,7 @@ function updateModelBadges() {
   if (id) localStorage.setItem('medha_agent_model', id);
   const m = veniceModels.find((x) => x.id === id);
   if (!m) {
-    badges.innerHTML = `<span class="badge-pill">${esc(id || 'minimax-m3-preview')}</span>`;
+    badges.innerHTML = `<span class="badge-pill">${esc(id || DEFAULT_AGENT_MODEL)}</span>`;
     return;
   }
   const pills = [];
@@ -1519,7 +1733,7 @@ async function loadThreads() {
     const data = await api('/api/agent/threads');
     const threads = data.threads || [];
     document.getElementById('thread-items').innerHTML = threads.map((t) =>
-      `<button class="thread-item ${currentThreadId === t.id ? 'active' : ''}" onclick="openThread('${esc(t.id)}')">${esc(t.title || 'Conversation')}</button>`
+      `<button class="thread-item ${currentThreadId === t.id ? 'active' : ''}" title="${esc(t.title || 'Conversation')}" onclick="openThread('${esc(t.id)}')">${esc(t.title || 'Conversation')}</button>`
     ).join('') || `<div class="muted" style="padding:8px;">No threads yet.</div>`;
     if (!currentThreadId && threads[0]) openThread(threads[0].id);
   } catch (e) { toast(e.message); }
@@ -1540,6 +1754,7 @@ async function openThread(id) {
 function renderMessages(msgs) {
   const el = document.getElementById('chat-messages');
   renderedArtifacts = {};
+  renderedCodeBlocks = {};
   let artSeq = 0;
   el.innerHTML = msgs.map((m) => {
     const isUser = m.role === 'user';
@@ -1574,7 +1789,7 @@ function renderMessages(msgs) {
             </div>
           </div>
           ${canPreview ? `<iframe id="art-prev-${artId}" class="artifact-frame" sandbox="allow-scripts" srcdoc="${esc(previewSrc)}"></iframe>` : ''}
-          ${x.kind === 'markdown' ? `<div id="art-prev-${artId}" class="artifact-md">${esc(x.content)}</div>` : ''}
+          ${x.kind === 'markdown' ? `<div id="art-prev-${artId}" class="artifact-md">${renderMarkdown(x.content)}</div>` : ''}
           <pre id="art-code-${artId}" class="artifact-code ${canPreview || x.kind === 'markdown' ? 'hidden' : ''}">${esc(x.content)}</pre>
         </div>`;
       }
@@ -1582,7 +1797,8 @@ function renderMessages(msgs) {
       if (x.type === 'link' && x.url) return `<div style="margin-top:6px;"><a href="${esc(x.url)}" target="_blank" rel="noopener">↗ ${esc(x.name || x.url)}</a></div>`;
       return '';
     }).join('');
-    return `<div class="bubble ${isUser?'bubble-user':'bubble-assistant'}">${toolHtml}${esc(m.content)}${mediaHtml}</div>`;
+    const bodyHtml = isUser ? esc(m.content) : renderMarkdown(m.content);
+    return `<div class="bubble ${isUser?'bubble-user':'bubble-assistant'}">${toolHtml}${bodyHtml}${mediaHtml}</div>`;
   }).join('');
   el.scrollTop = el.scrollHeight;
 }
@@ -1695,7 +1911,7 @@ async function askMemories() {
     const out = document.getElementById('ask-result');
     out.classList.remove('hidden');
     out.innerHTML = `
-      <div style="background:white;padding:14px 16px;border-radius:16px;white-space:pre-wrap;border:1px solid rgba(26,58,82,0.08);">${esc(res.answer)}</div>
+      <div style="background:white;padding:16px 18px;border-radius:16px;border:1px solid rgba(217,130,11,0.16);">${renderMarkdown(res.answer)}</div>
       <div class="row" style="margin-top:8px;">
         ${(res.sources||[]).map((s) => `<button class="chip" onclick="openNoteDetail('${esc(s.id)}')">${esc(s.title)}</button>`).join('')}
       </div>
@@ -1712,7 +1928,7 @@ async function runReflection(period) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ period }),
     });
-    el.innerHTML = `<div style="white-space:pre-wrap;color:var(--foreground);background:white;padding:14px;border-radius:14px;">${esc(res.reflection)}</div>`;
+    el.innerHTML = `<div style="color:var(--foreground);background:white;padding:16px 18px;border-radius:16px;border:1px solid rgba(217,130,11,0.16);">${renderMarkdown(res.reflection)}</div>`;
   } catch (e) { el.textContent = e.message; }
 }
 

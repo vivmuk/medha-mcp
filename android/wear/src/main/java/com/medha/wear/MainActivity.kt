@@ -231,14 +231,14 @@ private fun RecorderScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            // Top mode chip / status
+            // Top mode chip / status (centered inside top chord of round screen)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -246,23 +246,23 @@ private fun RecorderScreen(
                         .background(Color(0xFF1A1410))
                         .border(0.75.dp, Color(0x66FFB800), RoundedCornerShape(99.dp))
                         .clickable(enabled = !state.isRecording) { mode = mode.next() }
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = if (state.isRecording) state.mode.label else "${mode.label} ↻",
                         color = Color(0xFFFFD166),
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 if (!isPaired) {
-                    Text("Unpaired", color = Color(0xFFFF6B4A), fontSize = 10.sp)
+                    Text("Unpaired", color = Color(0xFFFF6B4A), fontSize = 9.5.sp)
                 }
             }
 
             // Hero circular Record / Stop button with live amplitude halo
-            val haloSize = (92f + state.amplitude * 22f).dp
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(116.dp)) {
+            val haloSize = (76f + state.amplitude * 14f).dp
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
                 if (state.isRecording) {
                     Box(
                         modifier = Modifier
@@ -274,7 +274,7 @@ private fun RecorderScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(86.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
                         .background(
                             if (state.isRecording) {
@@ -302,8 +302,8 @@ private fun RecorderScreen(
                         },
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (stopArmed) 13.sp else 16.sp,
-                        lineHeight = 14.sp,
+                        fontSize = if (stopArmed) 11.5.sp else 15.sp,
+                        lineHeight = 13.sp,
                         textAlign = TextAlign.Center,
                         letterSpacing = 0.8.sp
                     )
@@ -311,72 +311,86 @@ private fun RecorderScreen(
             }
 
             // Elapsed timer (max 60:00)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            ) {
                 Text(
                     text = "${Formatters.mmSs(state.elapsedSec)} / 60:00",
                     color = if (state.isRecording) Color.White else Color(0xFFFFE4B5),
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = when {
-                        stopArmed -> "Tap STOP again to end"
-                        pauseArmed -> "Tap Pause again to pause"
-                        state.isRecording -> "Hold Back 3s · ★${state.bookmarksCount} · c:${state.chunksUploaded}/${state.chunksCreated}"
+                        stopArmed -> "Tap STOP again"
+                        pauseArmed -> "Tap Pause again"
+                        state.isRecording -> "Hold Back 3s · ★${state.bookmarksCount}"
                         else -> state.statusText
                     },
                     color = if (stopArmed || pauseArmed) Color(0xFFFFB800) else Color(0xFF00E68A),
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            // Bottom controls
+            // Bottom controls (sized to stay well inside the round bezel)
             if (state.isRecording) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CompactChip(
-                        onClick = {
-                            if (state.isPaused) {
-                                pauseArmed = false
-                                vibrate(ctx, 20)
-                                RecordingForegroundService.togglePause(ctx)
-                            } else if (!pauseArmed) {
-                                pauseArmed = true
-                                vibrate(ctx, 18)
-                            } else {
-                                pauseArmed = false
-                                vibrate(ctx, 30)
-                                RecordingForegroundService.togglePause(ctx)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (pauseArmed) Color(0xFFE5484D) else Color(0xFF231B16))
+                            .border(0.75.dp, Color(0x66FFB800), RoundedCornerShape(99.dp))
+                            .clickable {
+                                if (state.isPaused) {
+                                    pauseArmed = false
+                                    vibrate(ctx, 20)
+                                    RecordingForegroundService.togglePause(ctx)
+                                } else if (!pauseArmed) {
+                                    pauseArmed = true
+                                    vibrate(ctx, 18)
+                                } else {
+                                    pauseArmed = false
+                                    vibrate(ctx, 30)
+                                    RecordingForegroundService.togglePause(ctx)
+                                }
                             }
-                        },
-                        label = {
-                            Text(
-                                text = when {
-                                    state.isPaused -> "Resume"
-                                    pauseArmed -> "Confirm?"
-                                    else -> "Pause"
-                                },
-                                fontSize = 11.sp
-                            )
-                        },
-                        colors = if (pauseArmed) {
-                            ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFE5484D))
-                        } else {
-                            ChipDefaults.secondaryChipColors()
-                        }
-                    )
-                    CompactChip(
-                        onClick = {
-                            vibrate(ctx, 40)
-                            RecordingForegroundService.bookmark(ctx, "Highlight")
-                        },
-                        label = { Text("★ Pin", fontSize = 11.sp) },
-                        colors = ChipDefaults.primaryChipColors(backgroundColor = Color(0xFFD9820B))
-                    )
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                state.isPaused -> "Resume"
+                                pauseArmed -> "Confirm?"
+                                else -> "Pause"
+                            },
+                            color = Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(Color(0xFFD9820B))
+                            .clickable {
+                                vibrate(ctx, 40)
+                                RecordingForegroundService.bookmark(ctx, "Highlight")
+                            }
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "★ Pin",
+                            color = Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     MiniNavPill("Hermes") { onNavigate(WatchRoute.HERMES) }
                     MiniNavPill("Notes") { onNavigate(WatchRoute.NOTES) }
                     MiniNavPill("Pair") { onNavigate(WatchRoute.PAIR) }
@@ -437,9 +451,9 @@ private fun MiniNavPill(label: String, onClick: () -> Unit) {
             .background(Color(0xFF1A1410))
             .border(0.5.dp, Color(0x55FFB800), RoundedCornerShape(99.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        Text(label, color = Color(0xFFFFF5E1), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color(0xFFFFF5E1), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -654,31 +668,31 @@ private fun PairingScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = code.padEnd(6, '•'),
             color = Color.White,
-            fontSize = 20.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 3.sp
+            letterSpacing = 2.5.sp
         )
-        Text(status, color = Color(0xFFFFB800), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(status, color = Color(0xFFFFB800), fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
 
         val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "✓"))
         rows.forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 1.5.dp)) {
                 r.forEach { key ->
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(width = 40.dp, height = 28.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .size(width = 36.dp, height = 24.dp)
+                            .clip(RoundedCornerShape(7.dp))
                             .background(if (key == "✓") Color(0xFF00B871) else Color(0xFF1F1914))
-                            .border(0.5.dp, Color(0x44FFB800), RoundedCornerShape(8.dp))
+                            .border(0.5.dp, Color(0x44FFB800), RoundedCornerShape(7.dp))
                             .clickable {
                                 when (key) {
                                     "⌫" -> if (code.isNotEmpty()) code = code.dropLast(1)
@@ -687,7 +701,7 @@ private fun PairingScreen(
                                 }
                             }
                     ) {
-                        Text(key, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(key, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
