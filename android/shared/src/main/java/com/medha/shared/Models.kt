@@ -76,6 +76,19 @@ data class HermesReply(
     val telegramMirrored: Boolean
 )
 
+data class AgentThreadDto(
+    val id: String,
+    val title: String,
+    val model: String,
+    val updatedAt: String
+)
+
+data class AgentMessageDto(
+    val role: String,
+    val content: String,
+    val toolNames: List<String> = emptyList()
+)
+
 data class PairingResult(
     val token: String,
     val deviceId: String,

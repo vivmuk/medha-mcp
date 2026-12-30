@@ -246,6 +246,38 @@ class MedhaApiClient(private val prefs: MedhaPrefs) {
         return parseHermesReply(execJson(req))
     }
 
+    fun listAgentThreads(): List<AgentThreadDto> {
+        val res = execJson(authBuilder("${baseUrl()}/api/agent/threads").get().build())
+        val arr = res.optJSONArray("threads") ?: JSONArray()
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            AgentThreadDto(
+                id = o.optString("id"),
+                title = o.optString("title").ifBlank { "Conversation" },
+                model = o.optString("model", "deepseek-v4-1-flash-1214"),
+                updatedAt = o.optString("updated_at")
+            )
+        }
+    }
+
+    fun getAgentThreadMessages(threadId: String): List<AgentMessageDto> {
+        val res = execJson(authBuilder("${baseUrl()}/api/agent/threads/$threadId").get().build())
+        val arr = res.optJSONArray("messages") ?: JSONArray()
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            val tcs = o.optJSONArray("tool_calls_json") ?: JSONArray()
+            val names = mutableListOf<String>()
+            for (j in 0 until tcs.length()) {
+                tcs.optJSONObject(j)?.optString("name")?.takeIf { it.isNotBlank() }?.let { names.add(it) }
+            }
+            AgentMessageDto(
+                role = o.optString("role", "assistant"),
+                content = o.optString("content"),
+                toolNames = names
+            )
+        }
+    }
+
     private fun parseHermesReply(res: JSONObject): HermesReply {
         val tcs = res.optJSONArray("toolCalls") ?: JSONArray()
         val names = mutableListOf<String>()
