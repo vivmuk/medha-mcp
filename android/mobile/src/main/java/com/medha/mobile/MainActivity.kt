@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -26,12 +29,27 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -39,13 +57,36 @@ import com.medha.shared.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.sin
 
-private val VisperInk = Color(0xFF231B16)
-private val VisperTeal = Color(0xFF0F9D68) // Luminous Emerald (no blue/teal)
-private val VisperPurple = Color(0xFFE07A16) // Electric Amber-Gold (no purple)
-private val VisperPink = Color(0xFFE5484D) // Sunset Coral-Crimson
-private val VisperBgBrush = Brush.verticalGradient(
+// ── Medhā Design Tokens (Visper × DesignViv: Swiss Glassmorphism + Warm Luxury, Zero Purple/Blue) ──
+private val InkPrimary = Color(0xFF231B16)
+private val InkSecondary = Color(0xFF55443A)
+private val InkMuted = Color(0xFF867164)
+private val Obsidian = Color(0xFF181310)
+private val Gold = Color(0xFFD9820B)
+private val GoldBright = Color(0xFFFFB800)
+private val GoldSoft = Color(0xFFFEF3DC)
+private val Coral = Color(0xFFE5484D)
+private val Flame = Color(0xFFEE6338)
+private val CoralSoft = Color(0xFFFDEAEA)
+private val Emerald = Color(0xFF0F9D68)
+private val EmeraldSoft = Color(0xFFE2F7EE)
+private val Rose = Color(0xFFCC3F5C)
+private val RoseSoft = Color(0xFFFDE9EE)
+private val GlassSurface = Color(0xEBFFFDF9)
+private val HairlineGold = Color(0x33D9820B)
+private val HairlineSoft = Color(0x1E55443A)
+
+private val CanvasBgBrush = Brush.verticalGradient(
     listOf(Color(0xFFFFFDF9), Color(0xFFFDF2E6), Color(0xFFFBEAE6))
+)
+private val BrandAccentBrush = Brush.linearGradient(
+    listOf(Color(0xFFE58A1C), Color(0xFFE5484D))
+)
+private val RecordingBrush = Brush.linearGradient(
+    listOf(Color(0xFFD91E41), Color(0xFFFF5533))
 )
 
 private enum class MobileTab(val label: String) {
@@ -54,6 +95,13 @@ private enum class MobileTab(val label: String) {
     HERMES("Hermes"),
     WATCH("Watch")
 }
+
+private data class ChatMsg(
+    val isUser: Boolean,
+    val text: String,
+    val tools: List<String> = emptyList(),
+    val model: String? = null
+)
 
 class MainActivity : ComponentActivity() {
     private val pairedSignal = mutableStateOf(false)
@@ -92,49 +140,87 @@ class MainActivity : ComponentActivity() {
 
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = VisperPurple,
-                    secondary = VisperTeal,
-                    tertiary = VisperPink,
+                    primary = Gold,
+                    secondary = Emerald,
+                    tertiary = Coral,
                     background = Color(0xFFFDF2E6),
-                    surface = Color(0xE6FFFDF9),
+                    surface = GlassSurface,
                     onPrimary = Color.White,
-                    onBackground = VisperInk,
-                    onSurface = VisperInk
+                    onBackground = InkPrimary,
+                    onSurface = InkPrimary,
+                    outline = HairlineGold
                 )
             ) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        if (isPaired) {
-                            NavigationBar(containerColor = Color(0xF0FFFDF9)) {
-                                MobileTab.entries.forEach { t ->
-                                    NavigationBarItem(
-                                        selected = tab == t,
-                                        onClick = { tab = t },
-                                        icon = { Text(tabGlyph(t), fontSize = 18.sp) },
-                                        label = { Text(t.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-                                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(CanvasBgBrush)
+                ) {
+                    // Ambient radial silk glows matching the web editorial backdrop
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0x38FFB84D), Color.Transparent),
+                                center = Offset(size.width * 0.12f, size.height * 0.08f),
+                                radius = size.width * 0.72f
+                            ),
+                            center = Offset(size.width * 0.12f, size.height * 0.08f),
+                            radius = size.width * 0.72f
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0x28F25C54), Color.Transparent),
+                                center = Offset(size.width * 0.92f, size.height * 0.18f),
+                                radius = size.width * 0.64f
+                            ),
+                            center = Offset(size.width * 0.92f, size.height * 0.18f),
+                            radius = size.width * 0.64f
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0x2216B87A), Color.Transparent),
+                                center = Offset(size.width * 0.50f, size.height * 0.92f),
+                                radius = size.width * 0.68f
+                            ),
+                            center = Offset(size.width * 0.50f, size.height * 0.92f),
+                            radius = size.width * 0.68f
+                        )
+                    }
+
+                    if (!isPaired) {
+                        MobilePairingScreen(prefs, api) { pairedSignal.value = true }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                        ) {
+                            EditorialTopBar(activeTab = tab)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
+                                when (tab) {
+                                    MobileTab.RECORD -> MobileRecordScreen(api)
+                                    MobileTab.TIMELINE -> MobileTimelineScreen(prefs, api)
+                                    MobileTab.HERMES -> MobileHermesScreen(api)
+                                    MobileTab.WATCH -> MobileWatchSettingsScreen(prefs, api) {
+                                        pairedSignal.value = false
+                                    }
                                 }
                             }
                         }
-                    }
-                ) { padding ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(VisperBgBrush)
-                            .padding(padding)
-                    ) {
-                        if (!isPaired) {
-                            MobilePairingScreen(prefs, api) { pairedSignal.value = true }
-                        } else {
-                            when (tab) {
-                                MobileTab.RECORD -> MobileRecordScreen(api)
-                                MobileTab.TIMELINE -> MobileTimelineScreen(prefs, api)
-                                MobileTab.HERMES -> MobileHermesScreen(api)
-                                MobileTab.WATCH -> MobileWatchSettingsScreen(prefs, api) { pairedSignal.value = false }
-                            }
-                        }
+
+                        // Floating frosted pill bottom navigation dock
+                        FloatingBottomDock(
+                            activeTab = tab,
+                            onSelect = { tab = it },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 18.dp, vertical = 12.dp)
+                        )
                     }
                 }
             }
@@ -142,13 +228,194 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun tabGlyph(t: MobileTab): String = when (t) {
-    MobileTab.RECORD -> "🎙"
-    MobileTab.TIMELINE -> "🗓"
-    MobileTab.HERMES -> "🧠"
-    MobileTab.WATCH -> "⌚"
+// ── Top Editorial Brand Masthead ───────────────────────────────────────────────────────────────
+@Composable
+private fun EditorialTopBar(activeTab: MobileTab) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.medha_icon),
+                contentDescription = "Medhā",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Color.Black)
+                    .border(1.dp, Color(0x88FFB800), RoundedCornerShape(11.dp))
+            )
+            Column {
+                Text(
+                    text = "MEDHĀ",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.6.sp,
+                    color = InkPrimary
+                )
+                Text(
+                    text = when (activeTab) {
+                        MobileTab.RECORD -> "STUDIO · VOICE MEMORY"
+                        MobileTab.TIMELINE -> "EDITORIAL · TIMELINE"
+                        MobileTab.HERMES -> "HERMES · 31 VENICE TOOLS"
+                        MobileTab.WATCH -> "GALAXY WATCH ULTRA"
+                    },
+                    fontSize = 9.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.1.sp,
+                    color = InkMuted
+                )
+            }
+        }
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .background(EmeraldSoft)
+                .border(0.75.dp, Color(0x440F9D68), RoundedCornerShape(99.dp))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Emerald))
+            Text("LIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Emerald)
+        }
+    }
 }
 
+// ── Floating Frosted Pill Bottom Dock with Bespoke Vector Glyphs ───────────────────────────────
+@Composable
+private fun FloatingBottomDock(
+    activeTab: MobileTab,
+    onSelect: (MobileTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(14.dp, RoundedCornerShape(99.dp), ambientColor = Color(0x339A5C2A), spotColor = Color(0x339A5C2A))
+            .clip(RoundedCornerShape(99.dp))
+            .background(Color(0xF5FFFDF9))
+            .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MobileTab.entries.forEach { t ->
+            val selected = t == activeTab
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(99.dp))
+                    .then(
+                        if (selected) Modifier.background(BrandAccentBrush)
+                        else Modifier.background(Color.Transparent)
+                    )
+                    .clickable { onSelect(t) }
+                    .padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    TabVectorIcon(tab = t, tint = if (selected) Color.White else InkSecondary)
+                    Text(
+                        text = t.label,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (selected) Color.White else InkSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabVectorIcon(tab: MobileTab, tint: Color) {
+    Canvas(modifier = Modifier.size(15.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round)
+        when (tab) {
+            MobileTab.RECORD -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.32f, h * 0.1f),
+                    size = Size(w * 0.36f, h * 0.52f),
+                    cornerRadius = CornerRadius(w * 0.18f, w * 0.18f),
+                    style = stroke
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = 15f,
+                    sweepAngle = 150f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.16f, h * 0.34f),
+                    size = Size(w * 0.68f, h * 0.44f),
+                    style = stroke
+                )
+                drawLine(tint, Offset(w * 0.5f, h * 0.78f), Offset(w * 0.5f, h * 0.94f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+            }
+            MobileTab.TIMELINE -> {
+                drawLine(tint, Offset(w * 0.14f, h * 0.24f), Offset(w * 0.86f, h * 0.24f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.14f, h * 0.52f), Offset(w * 0.70f, h * 0.52f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.14f, h * 0.80f), Offset(w * 0.54f, h * 0.80f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+            }
+            MobileTab.HERMES -> {
+                // Four-point star spark
+                val cx = w / 2f; val cy = h / 2f
+                drawLine(tint, Offset(cx, h * 0.08f), Offset(cx, h * 0.92f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.08f, cy), Offset(w * 0.92f, cy), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(tint, radius = w * 0.16f, center = Offset(cx, cy))
+            }
+            MobileTab.WATCH -> {
+                drawCircle(tint, radius = w * 0.32f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
+                drawLine(tint, Offset(w * 0.38f, h * 0.08f), Offset(w * 0.62f, h * 0.08f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.38f, h * 0.92f), Offset(w * 0.62f, h * 0.92f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
+    }
+}
+
+// ── Reusable Glass Card Wrapper ────────────────────────────────────────────────────────────────
+@Composable
+private fun EditorialCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = GlassSurface,
+    borderColor: Color = HairlineGold,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(8.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x229A5C2A), spotColor = Color(0x229A5C2A))
+            .clip(RoundedCornerShape(24.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
+            .padding(20.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun SectionKicker(text: String) {
+    Text(
+        text = text.uppercase(),
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.Monospace,
+        letterSpacing = 1.4.sp,
+        color = Gold
+    )
+}
+
+// ── Screen 0: Editorial Luxury Sign-In & Pairing ───────────────────────────────────────────────
 @Composable
 private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired: () -> Unit) {
     val ctx = LocalContext.current
@@ -160,90 +427,124 @@ private fun MobilePairingScreen(prefs: MedhaPrefs, api: MedhaApiClient, onPaired
     var busy by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.medha_icon),
-            contentDescription = "Medhā",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(104.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color.Black)
-                .border(2.dp, Color(0xFFFFB800), RoundedCornerShape(28.dp))
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("Medhā", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = VisperInk)
-        Text("Voice Memory · Galaxy Watch · Hermes", fontSize = 14.sp, color = VisperInk.copy(alpha = 0.7f))
-        Spacer(Modifier.height(28.dp))
-
-        // Primary: Sign in with Google (reuses browser Google session & deep-links straight back)
-        Button(
-            onClick = {
-                prefs.serverUrl = server
-                val authUrl = "${server.trim().trimEnd('/')}/?mobile_auth=1"
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
-            },
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(99.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = VisperInk),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
+        EditorialCard(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = Color(0xF2FFFDF9)
         ) {
-            Text("Sign in with Google", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-
-        Spacer(Modifier.height(14.dp))
-        TextButton(onClick = { showBackupCode = !showBackupCode }) {
-            Text(
-                if (showBackupCode) "Hide 6-digit pairing code" else "Backup: Pair with 6-digit code",
-                fontSize = 13.sp,
-                color = VisperInk.copy(alpha = 0.75f)
-            )
-        }
-
-        if (showBackupCode) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = server, onValueChange = { server = it },
-                label = { Text("Server URL") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = code, onValueChange = { if (it.length <= 6) code = it.filter(Char::isDigit) },
-                label = { Text("6-digit Pairing Code") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            error?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, color = Color(0xFFCC4460), fontSize = 13.sp)
-            }
-            Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = {
-                    busy = true; error = null
-                    prefs.serverUrl = server
-                    scope.launch {
-                        try {
-                            withContext(Dispatchers.IO) {
-                                api.exchangePairingCode(code, "Android Phone", "android")
-                            }
-                            onPaired()
-                        } catch (e: Exception) {
-                            error = e.message
-                        } finally { busy = false }
-                    }
-                },
-                enabled = code.length == 6 && !busy,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(99.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(if (busy) "Pairing…" else "Connect with Code")
+                Image(
+                    painter = painterResource(id = R.drawable.medha_icon),
+                    contentDescription = "Medhā",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(92.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Color.Black)
+                        .border(2.dp, GoldBright, RoundedCornerShape(26.dp))
+                )
+                Spacer(Modifier.height(16.dp))
+                SectionKicker("PERSONAL VOICE MEMORY")
+                Spacer(Modifier.height(4.dp))
+                Text("Medhā", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = InkPrimary, letterSpacing = (-0.5).sp)
+                Text(
+                    "1-Hour Voice Recorder · Galaxy Watch Ultra · Hermes AI",
+                    fontSize = 13.sp,
+                    color = InkMuted,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(22.dp))
+
+                // Primary: Sign in with Google
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .shadow(6.dp, RoundedCornerShape(99.dp), ambientColor = Color(0x339A5C2A), spotColor = Color(0x339A5C2A))
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(BrandAccentBrush)
+                        .clickable {
+                            prefs.serverUrl = server
+                            val authUrl = "${server.trim().trimEnd('/')}/?mobile_auth=1"
+                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Sign in with Google", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = { showBackupCode = !showBackupCode }) {
+                    Text(
+                        if (showBackupCode) "Hide 6-digit pairing code" else "Backup: Pair with 6-digit code",
+                        fontSize = 12.5.sp,
+                        color = InkSecondary
+                    )
+                }
+
+                if (showBackupCode) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = server,
+                        onValueChange = { server = it },
+                        label = { Text("Server URL") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { if (it.length <= 6) code = it.filter(Char::isDigit) },
+                        label = { Text("6-digit Pairing Code") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    error?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = Rose, fontSize = 12.5.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            busy = true; error = null
+                            prefs.serverUrl = server
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        api.exchangePairingCode(code, "Android Phone", "android")
+                                    }
+                                    onPaired()
+                                } catch (e: Exception) {
+                                    error = e.message
+                                } finally { busy = false }
+                            }
+                        },
+                        enabled = code.length == 6 && !busy,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(99.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Obsidian, contentColor = Color.White)
+                    ) {
+                        Text(if (busy) "Pairing…" else "Connect with Code", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
 }
 
+// ── Screen 1: Record Studio (Animated Waveform + Tactile Orb + Quick Note) ─────────────────────
 @Composable
 private fun MobileRecordScreen(api: MedhaApiClient) {
     val ctx = LocalContext.current
@@ -254,6 +555,26 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
     var quickText by remember { mutableStateOf("") }
     var quickStatus by remember { mutableStateOf<String?>(null) }
 
+    val pulseTransition = rememberInfiniteTransition(label = "orbPulse")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    val wavePhase by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wavePhase"
+    )
+
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
@@ -263,105 +584,233 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xD9FFFFFF)),
-                shape = RoundedCornerShape(26.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            EditorialCard {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.voice_orb),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(width = 112.dp, height = 84.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Long-Form Voice Recorder", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = VisperInk)
-                    Text("Max 1 hour · Background WAV chunks · Auto-synced", fontSize = 12.sp, color = VisperInk.copy(alpha = 0.65f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            SectionKicker("LONG-FORM STUDIO")
+                            Text("Voice Capture", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = InkPrimary)
+                        }
+                        Image(
+                            painter = painterResource(id = R.drawable.voice_orb),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(width = 62.dp, height = 46.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(1.dp, HairlineGold, RoundedCornerShape(14.dp))
+                        )
+                    }
+
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                    // Custom pill mode selector
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(Color(0xFFF7EFE5))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         RecordingMode.entries.forEach { m ->
-                            FilterChip(
-                                selected = mode == m,
-                                onClick = { if (!state.isRecording) mode = m },
-                                label = { Text(m.label, fontSize = 12.sp) }
+                            val sel = mode == m
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .then(if (sel) Modifier.background(Color.White).border(0.75.dp, HairlineGold, RoundedCornerShape(99.dp)) else Modifier)
+                                    .clickable(enabled = !state.isRecording) { mode = m }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = m.label,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (sel) Gold else InkSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(22.dp))
+
+                    // Hero Record / Stop Orb with live concentric pulse
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(152.dp)) {
+                        if (state.isRecording) {
+                            Box(
+                                modifier = Modifier
+                                    .size((126f * pulseScale + state.amplitude * 18f).dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x28E5484D))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(134.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x1AD9820B))
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(116.dp)
+                                .shadow(16.dp, CircleShape, ambientColor = Color(0x55E5484D), spotColor = Color(0x55E5484D))
+                                .clip(CircleShape)
+                                .background(if (state.isRecording) RecordingBrush else BrandAccentBrush)
+                                .clickable {
+                                    if (state.isRecording) {
+                                        RecordingForegroundService.stop(ctx)
+                                    } else {
+                                        val needed = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                        if (needed.all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }) {
+                                            RecordingForegroundService.start(ctx, "android", mode)
+                                        } else {
+                                            permLauncher.launch(needed.toTypedArray())
+                                        }
+                                    }
+                                }
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = if (state.isRecording) "STOP" else "REC",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 20.sp,
+                                    letterSpacing = 2.sp
+                                )
+                                Text(
+                                    text = if (state.isRecording) "TAP TO SAVE" else "UP TO 60M",
+                                    color = Color(0xDDFFF5E6),
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    letterSpacing = 1.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Live 24-bar audio waveform visualizer
+                    Canvas(modifier = Modifier.fillMaxWidth(0.84f).height(30.dp)) {
+                        val barCount = 24
+                        val barW = size.width / (barCount * 1.8f)
+                        val gap = (size.width - barCount * barW) / (barCount - 1)
+                        val midY = size.height / 2f
+                        for (i in 0 until barCount) {
+                            val centerFactor = 1f - abs((i - barCount / 2f) / (barCount / 2f)) * 0.55f
+                            val hFrac = if (state.isRecording && !state.isPaused) {
+                                (0.22f + (state.amplitude * 0.78f + 0.18f) * abs(sin(wavePhase + i * 0.55f).toFloat()) * centerFactor)
+                                    .coerceIn(0.14f, 1f)
+                            } else {
+                                0.16f * centerFactor
+                            }
+                            val barH = size.height * hFrac
+                            val x = i * (barW + gap)
+                            drawRoundRect(
+                                brush = if (state.isRecording) RecordingBrush else Brush.verticalGradient(listOf(Gold, Flame)),
+                                topLeft = Offset(x, midY - barH / 2f),
+                                size = Size(barW, barH),
+                                cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+                                alpha = if (state.isRecording) 0.92f else 0.35f
                             )
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(124.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (state.isRecording) Brush.linearGradient(listOf(Color(0xFFDC4E6B), VisperPink))
-                                else Brush.linearGradient(listOf(VisperTeal, VisperPurple, VisperPink))
-                            )
-                            .clickable {
-                                if (state.isRecording) {
-                                    RecordingForegroundService.stop(ctx)
-                                } else {
-                                    val needed = mutableListOf(Manifest.permission.RECORD_AUDIO)
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        needed.add(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                    if (needed.all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }) {
-                                        RecordingForegroundService.start(ctx, "android", mode)
-                                    } else {
-                                        permLauncher.launch(needed.toTypedArray())
-                                    }
-                                }
-                            }
-                    ) {
-                        Text(if (state.isRecording) "STOP" else "RECORD", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                    }
+
                     Spacer(Modifier.height(12.dp))
-                    Text("${Formatters.mmSs(state.elapsedSec)} / 60:00", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = VisperInk)
                     Text(
-                        "${state.statusText} · Chunks: ${state.chunksUploaded}/${state.chunksCreated} · Pins: ${state.bookmarksCount}",
-                        fontSize = 12.sp,
-                        color = VisperInk.copy(alpha = 0.65f)
+                        text = "${Formatters.mmSs(state.elapsedSec)} / 60:00",
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace,
+                        color = InkPrimary
                     )
+                    Text(
+                        text = if (state.isRecording) {
+                            "${state.statusText} · Chunks ${state.chunksUploaded}/${state.chunksCreated} · ★ ${state.bookmarksCount}"
+                        } else {
+                            "${state.statusText} · Venice Whisper + Auto-Categorize"
+                        },
+                        fontSize = 11.5.sp,
+                        color = InkMuted
+                    )
+
                     if (state.isRecording) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(onClick = { RecordingForegroundService.togglePause(ctx) }) {
-                                Text(if (state.isPaused) "Resume" else "Pause")
+                            OutlinedButton(
+                                onClick = { RecordingForegroundService.togglePause(ctx) },
+                                shape = RoundedCornerShape(99.dp)
+                            ) {
+                                Text(if (state.isPaused) "Resume" else "Pause", color = InkPrimary, fontWeight = FontWeight.SemiBold)
                             }
-                            Button(onClick = { RecordingForegroundService.bookmark(ctx, "Highlight") }) {
-                                Text("★ Pin Moment")
+                            Button(
+                                onClick = { RecordingForegroundService.bookmark(ctx, "Highlight") },
+                                shape = RoundedCornerShape(99.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.White)
+                            ) {
+                                Text("★ Pin Moment", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
         }
+
+        // Quick Text Note Card
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xD9FFFFFF)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Quick Note", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = VisperInk)
-                    OutlinedTextField(value = quickTitle, onValueChange = { quickTitle = it }, label = { Text("Title (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = quickText, onValueChange = { quickText = it }, label = { Text("What's on your mind?") }, modifier = Modifier.fillMaxWidth().height(110.dp))
-                    quickStatus?.let { Text(it, fontSize = 12.sp, color = VisperPurple) }
-                    Button(
-                        onClick = {
-                            if (quickText.isBlank()) return@Button
-                            quickStatus = "Saving & categorizing with Venice AI…"
+            EditorialCard {
+                SectionKicker("INSTANT CAPTURE")
+                Spacer(Modifier.height(2.dp))
+                Text("Quick Text Note", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = InkPrimary)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = quickTitle,
+                    onValueChange = { quickTitle = it },
+                    placeholder = { Text("Optional title…", color = InkMuted) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = quickText,
+                    onValueChange = { quickText = it },
+                    placeholder = { Text("Jot a thought, meeting note, or idea… Venice AI will polish & tag it.", color = InkMuted) },
+                    modifier = Modifier.fillMaxWidth().height(104.dp),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                quickStatus?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, fontSize = 12.sp, color = Emerald, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(if (quickText.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(Color(0xFFDDD3C8), Color(0xFFDDD3C8))))
+                        .clickable(enabled = quickText.isNotBlank()) {
+                            quickStatus = "Polishing & categorizing with Venice AI…"
                             scope.launch {
                                 try {
                                     val saved = withContext(Dispatchers.IO) { api.createTextNote(quickTitle, quickText, true) }
@@ -372,87 +821,173 @@ private fun MobileRecordScreen(api: MedhaApiClient) {
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(99.dp)
-                    ) { Text("Save Note") }
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Save & Polish Note", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
     }
 }
 
+// ── Screen 2: Visper Editorial Timeline & Rich Note Detail ─────────────────────────────────────
 @Composable
 private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf<List<VoiceNoteSummary>>(emptyList()) }
     var category by remember { mutableStateOf("All") }
+    var search by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<VoiceNoteSummary?>(null) }
     var loading by remember { mutableStateOf(true) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
 
     fun refresh() {
         loading = true
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { api.listNotes(category = category) } }
-                .onSuccess { notes = it }
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    api.listNotes(query = search.trim().ifBlank { null }, category = category)
+                }
+            }.onSuccess { notes = it }
             loading = false
         }
     }
+
     LaunchedEffect(category) { refresh() }
     DisposableEffect(Unit) { onDispose { mediaPlayer?.release() } }
 
     if (selected != null) {
         val n = selected!!
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item {
-                TextButton(onClick = { mediaPlayer?.release(); mediaPlayer = null; selected = null }) { Text("← Back to Timeline") }
-                Text(n.title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = VisperInk)
-                Text("${n.category} · ${n.source} · ${Formatters.mmSs(n.durationSec)}", color = VisperPurple, fontSize = 13.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(GlassSurface)
+                            .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                            .clickable {
+                                mediaPlayer?.release(); mediaPlayer = null; isPlaying = false
+                                selected = null
+                            }
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                    ) {
+                        Text("← Back", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    }
+                    CategoryPill(n.category)
+                }
+            }
+            item {
+                Text(n.title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = InkPrimary, lineHeight = 30.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${sourceLabel(n.source)} · ${Formatters.mmSs(n.durationSec)} · ${n.sentiment.replaceFirstChar { it.uppercase() }}",
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = InkMuted
+                )
             }
             if (n.hasAudio) {
                 item {
-                    Button(onClick = {
-                        mediaPlayer?.release()
-                        val url = "${prefs.serverUrl.trimEnd('/')}/api/notes/${n.id}/audio"
-                        val mp = MediaPlayer().apply {
-                            setDataSource(
-                                ctx,
-                                Uri.parse(url),
-                                mapOf("Authorization" to "Bearer ${prefs.deviceToken}")
-                            )
-                            prepareAsync()
-                            setOnPreparedListener { it.start() }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Obsidian)
+                            .border(1.dp, Color(0x55FFB800), RoundedCornerShape(20.dp))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("ORIGINAL AUDIO", fontSize = 9.5.sp, fontFamily = FontFamily.Monospace, color = GoldBright, letterSpacing = 1.2.sp)
+                            Text(Formatters.mmSs(n.durationSec), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = FontFamily.Monospace)
                         }
-                        mediaPlayer = mp
-                    }) { Text("▶ Play Recording") }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(BrandAccentBrush)
+                                .clickable {
+                                    if (isPlaying) {
+                                        mediaPlayer?.stop(); mediaPlayer?.release(); mediaPlayer = null; isPlaying = false
+                                    } else {
+                                        mediaPlayer?.release()
+                                        val url = "${prefs.serverUrl.trimEnd('/')}/api/notes/${n.id}/audio"
+                                        val mp = MediaPlayer().apply {
+                                            setDataSource(ctx, Uri.parse(url), mapOf("Authorization" to "Bearer ${prefs.deviceToken}"))
+                                            prepareAsync()
+                                            setOnPreparedListener { it.start(); isPlaying = true }
+                                            setOnCompletionListener { isPlaying = false }
+                                        }
+                                        mediaPlayer = mp
+                                    }
+                                }
+                                .padding(horizontal = 18.dp, vertical = 10.dp)
+                        ) {
+                            Text(if (isPlaying) "⏹ Stop" else "▶ Play", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                        }
+                    }
                 }
             }
             if (n.summary.isNotBlank()) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xCCFEF3DC))) {
-                        Text(n.summary, modifier = Modifier.padding(14.dp), color = VisperInk)
+                    EditorialCard(containerColor = GoldSoft, borderColor = Color(0x44D9820B)) {
+                        SectionKicker("SUMMARY")
+                        Spacer(Modifier.height(6.dp))
+                        Text(n.summary, color = InkPrimary, fontSize = 14.5.sp, lineHeight = 21.sp)
                     }
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xE6FFFFFF))) {
-                    Text(n.polishedText.ifBlank { n.rawTranscript }, modifier = Modifier.padding(14.dp), color = VisperInk)
+                EditorialCard {
+                    SectionKicker("POLISHED NOTE")
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = renderComposeMarkdown(n.polishedText.ifBlank { n.rawTranscript }),
+                        color = InkPrimary,
+                        fontSize = 14.5.sp,
+                        lineHeight = 22.sp
+                    )
                 }
             }
             if (n.actionItems.isNotEmpty()) {
-                item { Text("Action Items", fontWeight = FontWeight.Bold, color = VisperInk) }
-                items(n.actionItems) { item ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = item.completed,
-                            onCheckedChange = { checked ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { api.toggleActionItem(item.id, checked) }
-                                    selected = withContext(Dispatchers.IO) { api.getNoteDetail(n.id) }
-                                }
+                item {
+                    EditorialCard {
+                        SectionKicker("ACTION ITEMS")
+                        Spacer(Modifier.height(8.dp))
+                        n.actionItems.forEach { item ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                            ) {
+                                Checkbox(
+                                    checked = item.completed,
+                                    onCheckedChange = { checked ->
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { api.toggleActionItem(item.id, checked) }
+                                            selected = withContext(Dispatchers.IO) { api.getNoteDetail(n.id) }
+                                        }
+                                    },
+                                    colors = CheckboxDefaults.colors(checkedColor = Emerald)
+                                )
+                                Text(
+                                    text = item.text,
+                                    color = if (item.completed) InkMuted else InkPrimary,
+                                    textDecoration = if (item.completed) TextDecoration.LineThrough else TextDecoration.None,
+                                    fontSize = 14.sp
+                                )
                             }
-                        )
-                        Text(item.text, color = VisperInk)
+                        }
                     }
                 }
             }
@@ -460,36 +995,145 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
         return
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
-        val cats = listOf("All", "Meeting", "Idea", "Journal", "Task", "Research", "Personal")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(cats) { c ->
-                FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c, fontSize = 12.sp) })
+    val totalMin = remember(notes) { (notes.sumOf { it.durationSec } + 30) / 60 }
+    val audioCount = remember(notes) { notes.count { it.hasAudio } }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Swiss 3-column Stats Band
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile(value = "${notes.size}", label = "NOTES", accent = Gold, modifier = Modifier.weight(1f))
+                StatTile(value = "${totalMin}m", label = "AUDIO", accent = Coral, modifier = Modifier.weight(1f))
+                StatTile(value = "$audioCount", label = "RECORDINGS", accent = Emerald, modifier = Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(10.dp))
-        if (loading) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(notes) { n ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xD9FFFFFF)),
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        scope.launch {
-                            selected = runCatching { withContext(Dispatchers.IO) { api.getNoteDetail(n.id) } }.getOrDefault(n)
+
+        // Search + Category Strip
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = { Text("Search voice notes…", color = InkMuted, fontSize = 14.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(99.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(BrandAccentBrush)
+                            .clickable { refresh() }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Text("Go", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                    }
+                }
+                val cats = listOf("All", "Meeting", "Idea", "Journal", "Task", "Conversation", "Research", "Health", "Personal")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(cats) { c ->
+                        val sel = category == c
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(99.dp))
+                                .then(
+                                    if (sel) Modifier.background(BrandAccentBrush)
+                                    else Modifier.background(GlassSurface).border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                                )
+                                .clickable { category = c }
+                                .padding(horizontal = 13.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = c,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (sel) Color.White else InkSecondary
+                            )
                         }
                     }
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${n.source} · ${Formatters.mmSs(n.durationSec)}", fontSize = 11.sp, color = VisperInk.copy(alpha = 0.6f))
-                            Text(n.category, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = VisperPurple)
-                        }
+                }
+            }
+        }
+
+        if (loading) {
+            item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)), color = Gold) }
+        }
+
+        if (!loading && notes.isEmpty()) {
+            item {
+                EditorialCard {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No voice notes yet", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = InkPrimary)
                         Spacer(Modifier.height(4.dp))
-                        Text(n.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = VisperInk)
-                        Text(n.summary.ifBlank { n.polishedText.take(140) }, fontSize = 13.sp, color = VisperInk.copy(alpha = 0.75f))
+                        Text("Record on your Galaxy Watch Ultra or Phone to populate your timeline.", fontSize = 13.sp, color = InkMuted, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+
+        items(notes) { n ->
+            EditorialCard(
+                modifier = Modifier.clickable {
+                    scope.launch {
+                        selected = runCatching { withContext(Dispatchers.IO) { api.getNoteDetail(n.id) } }.getOrDefault(n)
+                    }
+                }
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            Modifier.size(8.dp).clip(CircleShape).background(
+                                when (n.sentiment) {
+                                    "positive" -> Emerald
+                                    "negative" -> Coral
+                                    else -> Color(0xFFB5A396)
+                                }
+                            )
+                        )
+                        Text(
+                            "${sourceLabel(n.source)} · ${Formatters.mmSs(n.durationSec)}",
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = InkMuted
+                        )
+                    }
+                    CategoryPill(n.category)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(n.title, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = InkPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    n.summary.ifBlank { n.polishedText.take(150) },
+                    fontSize = 13.5.sp,
+                    color = InkSecondary,
+                    lineHeight = 19.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (n.tags.isNotEmpty() || n.hasAudio) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            n.tags.take(3).forEach { tag ->
+                                Text(
+                                    "#$tag",
+                                    fontSize = 11.sp,
+                                    color = InkSecondary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(Color(0xFFF6EFE6))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        if (n.hasAudio) {
+                            Text("▶ AUDIO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Gold)
+                        }
                     }
                 }
             }
@@ -498,60 +1142,262 @@ private fun MobileTimelineScreen(prefs: MedhaPrefs, api: MedhaApiClient) {
 }
 
 @Composable
+private fun StatTile(value: String, label: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(GlassSurface)
+            .border(1.dp, HairlineGold, RoundedCornerShape(18.dp))
+            .padding(vertical = 12.dp, horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = accent, fontFamily = FontFamily.Monospace)
+        Text(label, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = InkMuted, letterSpacing = 1.sp)
+    }
+}
+
+@Composable
+private fun CategoryPill(category: String) {
+    val (bg, fg) = when (category) {
+        "Meeting" -> Color(0xFFFEF1DC) to Color(0xFFA85C08)
+        "Idea" -> Color(0xFFFEEBE5) to Color(0xFFB84220)
+        "Journal" -> RoseSoft to Rose
+        "Task" -> Color(0xFFFCF2D6) to Color(0xFF96640C)
+        "Conversation", "Health" -> EmeraldSoft to Emerald
+        "Research" -> Color(0xFFEEF6E3) to Color(0xFF47781C)
+        else -> Color(0xFFF5EFE9) to InkSecondary
+    }
+    Text(
+        text = category,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        color = fg,
+        modifier = Modifier
+            .clip(RoundedCornerShape(99.dp))
+            .background(bg)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+private fun sourceLabel(source: String): String = when (source) {
+    "wearos" -> "⌚ Watch"
+    "android" -> "📱 Phone"
+    "telegram" -> "✈ Telegram"
+    "hermes" -> "🧠 Hermes"
+    else -> "🌐 Web"
+}
+
+// ── Screen 3: Hermes Studio Chat (Rich Markdown + Tool Pills + Quick Actions) ──────────────────
+@Composable
 private fun MobileHermesScreen(api: MedhaApiClient) {
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
     var threadId by remember { mutableStateOf<String?>(null) }
-    var messages by remember { mutableStateOf(listOf("Hermes" to "Hey Vivek — I'm connected to all 31 Venice tools, your voice memory, and Telegram. Ask anything!")) }
+    var activeModel by remember { mutableStateOf("deepseek-v4-1-flash-1214") }
+    var messages by remember {
+        mutableStateOf(
+            listOf(
+                ChatMsg(
+                    isUser = false,
+                    text = "**Hermes is ready.** Connected to all 31 Venice API tools, your voice memory, and Telegram."
+                )
+            )
+        )
+    }
     var busy by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(messages) { (role, text) ->
-                val isUser = role == "You"
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start) {
-                    Surface(
-                        color = if (isUser) VisperPurple else Color(0xE6FFFFFF),
-                        shape = RoundedCornerShape(16.dp)
+    fun sendPrompt(raw: String) {
+        val prompt = raw.trim()
+        if (prompt.isBlank() || busy) return
+        messages = messages + ChatMsg(isUser = true, text = prompt)
+        busy = true
+        scope.launch {
+            listState.animateScrollToItem(messages.lastIndex)
+            try {
+                val r = withContext(Dispatchers.IO) { api.sendAgentMessage(prompt, threadId, "android") }
+                threadId = r.threadId
+                if (r.model.isNotBlank()) activeModel = r.model
+                messages = messages + ChatMsg(isUser = false, text = r.reply, tools = r.toolNames, model = r.model)
+            } catch (e: Exception) {
+                messages = messages + ChatMsg(isUser = false, text = "**Error:** ${e.message}")
+            } finally {
+                busy = false
+                listState.animateScrollToItem(messages.lastIndex)
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 86.dp)
+    ) {
+        // Model badge + New Thread bar
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = activeModel,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = Gold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(GoldSoft)
+                    .border(0.75.dp, HairlineGold, RoundedCornerShape(99.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(GlassSurface)
+                    .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                    .clickable {
+                        threadId = null
+                        messages = listOf(ChatMsg(isUser = false, text = "**Fresh thread ready.** Ask anything!"))
+                    }
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            ) {
+                Text("+ New", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+            }
+        }
+
+        // Chat stream
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 4.dp)
+        ) {
+            items(messages) { msg ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 315.dp)
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = 20.dp,
+                                    topEnd = 20.dp,
+                                    bottomStart = if (msg.isUser) 20.dp else 6.dp,
+                                    bottomEnd = if (msg.isUser) 6.dp else 20.dp
+                                )
+                            )
+                            .then(
+                                if (msg.isUser) Modifier.background(BrandAccentBrush)
+                                else Modifier.background(Color(0xF5FFFFFF)).border(1.dp, HairlineGold, RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+                            )
+                            .padding(horizontal = 15.dp, vertical = 12.dp)
                     ) {
-                        Text(
-                            text = text,
-                            color = if (isUser) Color.White else VisperInk,
-                            modifier = Modifier.padding(12.dp).widthIn(max = 290.dp),
-                            fontSize = 14.sp
-                        )
+                        if (msg.tools.isNotEmpty()) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            ) {
+                                items(msg.tools) { tool ->
+                                    Text(
+                                        text = "⚙ $tool",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Emerald,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(99.dp))
+                                            .background(EmeraldSoft)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (msg.isUser) {
+                            Text(msg.text, color = Color.White, fontSize = 14.5.sp, lineHeight = 20.sp)
+                        } else {
+                            Text(
+                                text = renderComposeMarkdown(msg.text),
+                                color = InkPrimary,
+                                fontSize = 14.5.sp,
+                                lineHeight = 21.5.sp
+                            )
+                        }
                     }
                 }
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = input, onValueChange = { input = it },
-                placeholder = { Text("Message Hermes…") },
-                modifier = Modifier.weight(1f), singleLine = true
-            )
-            Button(
-                enabled = !busy && input.isNotBlank(),
-                onClick = {
-                    val prompt = input.trim(); input = ""
-                    messages = messages + ("You" to prompt)
-                    busy = true
-                    scope.launch {
-                        try {
-                            val r = withContext(Dispatchers.IO) { api.sendAgentMessage(prompt, threadId, "android") }
-                            threadId = r.threadId
-                            val suffix = if (r.toolNames.isNotEmpty()) "\n\n[tools: ${r.toolNames.joinToString(", ")}]" else ""
-                            messages = messages + ("Hermes" to (r.reply + suffix))
-                        } catch (e: Exception) {
-                            messages = messages + ("Hermes" to "Error: ${e.message}")
-                        } finally { busy = false }
-                    }
+            if (busy) {
+                item {
+                    Text(
+                        "Hermes is thinking…",
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Gold,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
                 }
-            ) { Text(if (busy) "…" else "Send") }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Studio Quick Chips
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            val chips = listOf(
+                "🎙 Digest" to "Give me my daily digest for the last 24 hours.",
+                "✅ Tasks" to "List all my open action items and highlight top priorities.",
+                "🔍 Notes" to "Summarize my 5 most recent voice notes.",
+                "🎨 Image" to "Generate an image of "
+            )
+            items(chips) { (label, prompt) ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(GlassSurface)
+                        .border(1.dp, HairlineGold, RoundedCornerShape(99.dp))
+                        .clickable {
+                            if (prompt.endsWith(" ")) input = prompt else sendPrompt(prompt)
+                        }
+                        .padding(horizontal = 11.dp, vertical = 5.dp)
+                ) {
+                    Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = InkSecondary)
+                }
+            }
+        }
+
+        // Pill Composer
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = { Text("Message Hermes…", color = InkMuted, fontSize = 14.sp) },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                shape = RoundedCornerShape(99.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(if (!busy && input.isNotBlank()) BrandAccentBrush else Brush.linearGradient(listOf(Color(0xFFDDD3C8), Color(0xFFDDD3C8))))
+                    .clickable(enabled = !busy && input.isNotBlank()) {
+                        val p = input
+                        input = ""
+                        sendPrompt(p)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (busy) "…" else "↑", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            }
         }
     }
 }
 
+// ── Screen 4: Watch & Setup (Swiss Numbered Cards + Stepped Pairing Box) ───────────────────────
 @Composable
 private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, onUnpair: () -> Unit) {
     val ctx = LocalContext.current
@@ -559,36 +1405,176 @@ private fun MobileWatchSettingsScreen(prefs: MedhaPrefs, api: MedhaApiClient, on
     var pairCode by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xD9FFFFFF)), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pair Galaxy Watch Ultra", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = VisperInk)
-                Text("Tap below to generate a 6-digit code and enter it on your watch app.", fontSize = 13.sp, color = VisperInk.copy(alpha = 0.7f))
-                pairCode?.let {
-                    Text(it, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = VisperPurple, letterSpacing = 6.sp)
-                }
-                status?.let { Text(it, fontSize = 12.sp, color = VisperTeal) }
-                Button(onClick = {
-                    scope.launch {
-                        runCatching { withContext(Dispatchers.IO) { api.createPairingCode("wearos") } }
-                            .onSuccess { pairCode = it; status = "Code expires in 15 min." }
-                            .onFailure { status = "Error: ${it.message}" }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            EditorialCard {
+                SectionKicker("GALAXY WATCH ULTRA")
+                Spacer(Modifier.height(2.dp))
+                Text("Pair Your Watch", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = InkPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text("Generate a 6-digit code and enter it once on your watch app.", fontSize = 13.sp, color = InkSecondary)
+
+                pairCode?.let { code ->
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Obsidian)
+                            .border(1.5.dp, GoldBright, RoundedCornerShape(18.dp))
+                            .padding(vertical = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = code,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace,
+                            color = GoldBright,
+                            letterSpacing = 8.sp
+                        )
                     }
-                }) { Text("Generate Watch Pairing Code") }
+                }
+
+                status?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, fontSize = 12.sp, color = Emerald, fontWeight = FontWeight.SemiBold)
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(BrandAccentBrush)
+                        .clickable {
+                            scope.launch {
+                                runCatching { withContext(Dispatchers.IO) { api.createPairingCode("wearos") } }
+                                    .onSuccess { pairCode = it; status = "Expires in 15 min · Hold Back 3s on watch to stop recordings." }
+                                    .onFailure { status = "Error: ${it.message}" }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Generate Watch Pairing Code", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                }
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xD9FFFFFF)), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Connection", fontWeight = FontWeight.Bold, color = VisperInk)
-                Text("Server: ${prefs.serverUrl}", fontSize = 13.sp, color = VisperInk)
-                Text("Device: ${prefs.deviceName}", fontSize = 13.sp, color = VisperInk)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.serverUrl)))
-                    }) { Text("Open Web App") }
-                    TextButton(onClick = { prefs.clearPairing(); onUnpair() }) { Text("Unpair", color = Color(0xFFCC4460)) }
+
+        // Swiss Numbered Setup Steps (01–03)
+        item {
+            EditorialCard {
+                SectionKicker("QUICK SETUP GUIDE")
+                Spacer(Modifier.height(8.dp))
+                SetupStepRow("01", "Developer Mode", "Watch Settings → About watch → Software info → tap Software version 7×.")
+                HorizontalDivider(color = HairlineSoft, modifier = Modifier.padding(vertical = 10.dp))
+                SetupStepRow("02", "Wireless Debugging", "Developer options → turn on ADB debugging & Wireless debugging on same Wi-Fi.")
+                HorizontalDivider(color = HairlineSoft, modifier = Modifier.padding(vertical = 10.dp))
+                SetupStepRow("03", "Install & Record", "Install medha-wear.apk via Wear Installer 2, pair above, and hold Back 3s to stop.")
+            }
+        }
+
+        item {
+            EditorialCard {
+                SectionKicker("CONNECTION")
+                Spacer(Modifier.height(6.dp))
+                Text(prefs.deviceName, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkPrimary)
+                Text(prefs.serverUrl, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = InkMuted)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prefs.serverUrl))) },
+                        shape = RoundedCornerShape(99.dp)
+                    ) { Text("Open Web App", color = InkPrimary, fontWeight = FontWeight.SemiBold) }
+                    TextButton(onClick = { prefs.clearPairing(); onUnpair() }) {
+                        Text("Unpair Device", color = Rose, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SetupStepRow(num: String, title: String, desc: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Text(
+            text = num,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = FontFamily.Monospace,
+            color = Gold
+        )
+        Column {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkPrimary)
+            Text(desc, fontSize = 12.5.sp, color = InkSecondary, lineHeight = 18.sp)
+        }
+    }
+}
+
+// ── Lightweight Markdown -> Compose AnnotatedString Renderer ───────────────────────────────────
+private fun renderComposeMarkdown(raw: String): AnnotatedString {
+    val lines = raw.replace("\r\n", "\n").trim().split("\n")
+    return buildAnnotatedString {
+        lines.forEachIndexed { idx, line ->
+            val trimmed = line.trim()
+            when {
+                trimmed.startsWith("### ") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkPrimary)) {
+                        appendInlineMd(trimmed.removePrefix("### "))
+                    }
+                }
+                trimmed.startsWith("## ") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Gold)) {
+                        appendInlineMd(trimmed.removePrefix("## "))
+                    }
+                }
+                trimmed.startsWith("# ") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 17.5.sp, color = InkPrimary)) {
+                        appendInlineMd(trimmed.removePrefix("# "))
+                    }
+                }
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Gold)) { append("•  ") }
+                    appendInlineMd(trimmed.drop(2))
+                }
+                else -> appendInlineMd(line)
+            }
+            if (idx < lines.lastIndex) append("\n")
+        }
+    }
+}
+
+private fun AnnotatedString.Builder.appendInlineMd(text: String) {
+    val regex = Regex("(\\*\\*[^*]+\\*\\*|`[^`]+`|\\*[^*]+\\*)")
+    var cursor = 0
+    for (m in regex.findAll(text)) {
+        if (m.range.first > cursor) append(text.substring(cursor, m.range.first))
+        val tok = m.value
+        when {
+            tok.startsWith("**") && tok.endsWith("**") -> {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = InkPrimary)) {
+                    append(tok.substring(2, tok.length - 2))
+                }
+            }
+            tok.startsWith("`") && tok.endsWith("`") -> {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = GoldSoft, color = Gold, fontSize = 13.sp)) {
+                    append(" ${tok.substring(1, tok.length - 1)} ")
+                }
+            }
+            tok.startsWith("*") && tok.endsWith("*") -> {
+                withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = InkSecondary)) {
+                    append(tok.substring(1, tok.length - 1))
+                }
+            }
+            else -> append(tok)
+        }
+        cursor = m.range.last + 1
+    }
+    if (cursor < text.length) append(text.substring(cursor))
 }
