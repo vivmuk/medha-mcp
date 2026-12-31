@@ -99,12 +99,12 @@ function buildAllAgentTools(client: VeniceClient, cfg: Config): ExecutableTool[]
       schema: {
         query: z.string().optional().describe('Search keyword(s). Omit to return most recent notes.'),
         category: z.string().optional().describe('Optional filter: Meeting, Idea, Journal, Task, Conversation, Research, Health, Personal'),
-        limit: z.number().int().min(1).max(20).optional(),
+        limit: z.number().int().min(1).max(50).optional(),
       },
       handler: async (args) => {
         const q = String(args.query || '').trim()
         const cat = String(args.category || '').trim()
-        const limit = Math.min(Number(args.limit || 8), 20)
+        const limit = Math.min(Number(args.limit || 12), 50)
         const where: string[] = []
         const params: unknown[] = []
         let p = 1
@@ -162,11 +162,11 @@ function buildAllAgentTools(client: VeniceClient, cfg: Config): ExecutableTool[]
       description: 'List open or completed action items extracted from voice notes.',
       schema: {
         status: z.enum(['open', 'done', 'all']).optional(),
-        limit: z.number().int().min(1).max(50).optional(),
+        limit: z.number().int().min(1).max(100).optional(),
       },
       handler: async (args) => {
         const st = String(args.status || 'open')
-        const limit = Math.min(Number(args.limit || 25), 50)
+        const limit = Math.min(Number(args.limit || 40), 100)
         const where = st === 'open' ? 'WHERE completed = FALSE' : st === 'done' ? 'WHERE completed = TRUE' : ''
         const r = await queryDb(`SELECT id, note_id, text, completed, due_date, priority FROM action_items ${where} ORDER BY created_at DESC LIMIT ${limit}`)
         return textOk(JSON.stringify(r.rows, null, 2))
@@ -334,11 +334,11 @@ export async function runHermesTurn(
     [threadId, input.message, source, input.telegramMsgId ?? null]
   )
 
-  // Load recent history
+  // Load recent history (generous 50-message window for deep multi-turn sessions)
   const histRes = await queryDb<{ role: string; content: string }>(
     `SELECT role, content FROM agent_messages
      WHERE thread_id = $1 AND role IN ('user','assistant')
-     ORDER BY created_at DESC LIMIT 20`,
+     ORDER BY created_at DESC LIMIT 50`,
     [threadId]
   )
   const history = histRes.rows.reverse()
@@ -349,11 +349,13 @@ export async function runHermesTurn(
   const activeSkill = input.skillSlug ? enabledSkills.find((s) => s.slug === input.skillSlug) : undefined
 
   const systemLines = [
-    'You are Medhā Hermes — Vivek’s lightweight personal AI agent connected to his Galaxy Watch Ultra voice recorder, Android phone, web timeline, Telegram, and ALL 31 Venice AI API tools.',
-    `Channel: ${source}. Keep answers sharp, practical, and readable on a watch/phone screen unless detail is requested.`,
+    'You are Medhā Hermes — Vivek’s full-capability personal AI agent connected to his Galaxy Watch Ultra voice recorder, Android phone, web timeline, Telegram, and ALL 31 Venice AI API tools.',
+    source === 'wearos'
+      ? 'Channel: wearos (watch). Keep answers crisp and easy to glance at on a watch screen unless detail is requested.'
+      : `Channel: ${source}. Provide complete, thorough, well-structured answers with zero artificial truncation. Use Markdown headings, lists, tables, and code blocks freely when helpful.`,
     'Model policy: honor the user’s selected model; never invoke claude-* or gpt-* models inside secondary Venice tool calls unless explicitly asked by name.',
-    'You have direct access to voice notes (`search_voice_notes`, `get_voice_note`, `get_daily_digest`), action items, Venice web search/scrape, image/video/music/TTS generation (`venice_image_generate`, `venice_audio_speech`, `venice_music_generate`), interactive artifacts (`create_artifact`), and Telegram.',
-    'Artifacts & Visuals: whenever the user asks for a diagram, chart, dashboard, interactive widget, HTML page, SVG graphic, structured report, or code snippet they may want to preview or download, call `create_artifact` (self-contained HTML/CSS/JS, SVG, Markdown, or code — avoid purple/blue palettes, favor warm gold, coral, emerald, and obsidian). Whenever they ask for an image, poster, or artwork, call `venice_image_generate` directly.',
+    'You have direct access to voice notes (`search_voice_notes`, `get_voice_note`, `get_daily_digest`), action items, Venice web search/scrape, image/video/music/TTS generation (`venice_image_generate`, `venice_audio_speech`, `venice_music_generate`), interactive artifacts (`create_artifact`), and Telegram. Chain as many tool calls as needed to finish the user’s task completely.',
+    'Artifacts & Visuals: whenever the user asks for a diagram, chart, dashboard, interactive widget, HTML page, SVG graphic, structured report, or code snippet they may want to preview or download, call `create_artifact` (self-contained HTML/CSS/JS, SVG, Markdown, or code — favor crisp Blue, Orange, Yellow, and Slate Gray palettes). Whenever they ask for an image, poster, or artwork, call `venice_image_generate` directly.',
   ]
   if (enabledSkills.length > 0) {
     systemLines.push(
@@ -388,7 +390,12 @@ export async function runHermesTurn(
   const media: MediaAttachment[] = []
   let finalReply = ''
 
-  const MAX_STEPS = 8
+  const envMaxSteps = Number(process.env.HERMES_MAX_STEPS)
+  const MAX_STEPS = Number.isFinite(envMaxSteps) && envMaxSteps > 0 ? Math.min(Math.floor(envMaxSteps), 50) : 25
+  const envMaxTokens = Number(process.env.HERMES_MAX_TOKENS)
+  const optionalMaxTokens = Number.isFinite(envMaxTokens) && envMaxTokens > 0 ? { max_tokens: Math.floor(envMaxTokens) } : {}
+  const chatTimeoutMs = Math.max(cfg.timeoutMs, 180_000)
+
   for (let step = 0; step < MAX_STEPS; step++) {
     let resp: {
       choices?: Array<{
@@ -400,22 +407,35 @@ export async function runHermesTurn(
       }>
     }
     try {
-      resp = await client.post('/v1/chat/completions', {
-        model,
-        messages,
-        tools: openaiTools,
-        tool_choice: 'auto',
-        temperature: 0.5,
-        max_tokens: 2400,
+      resp = await client.request('/v1/chat/completions', {
+        method: 'POST',
+        json: {
+          model,
+          messages,
+          tools: openaiTools,
+          tool_choice: 'auto',
+          temperature: 0.5,
+          ...optionalMaxTokens,
+        },
+        timeoutMs: chatTimeoutMs,
       })
     } catch (err) {
       // Fallback without tools if chosen Venice model rejects tool definitions
       const msg = (err as Error).message
       if (step === 0) {
         try {
-          const fallbackResp = await client.post<{ choices?: Array<{ message?: { content?: string } }> }>(
+          const fallbackResp = await client.request<{ choices?: Array<{ message?: { content?: string } }> }>(
             '/v1/chat/completions',
-            { model, messages: messages.map((m) => ({ role: m.role === 'tool' ? 'user' : m.role, content: m.content || '' })), temperature: 0.5, max_tokens: 2000 }
+            {
+              method: 'POST',
+              json: {
+                model,
+                messages: messages.map((m) => ({ role: m.role === 'tool' ? 'user' : m.role, content: m.content || '' })),
+                temperature: 0.5,
+                ...optionalMaxTokens,
+              },
+              timeoutMs: chatTimeoutMs,
+            }
           )
           finalReply = fallbackResp?.choices?.[0]?.message?.content?.trim() || `Agent error: ${msg}`
           break
@@ -492,7 +512,7 @@ export async function runHermesTurn(
           textChunks.push(`[Resource: ${c.uri}]`)
         }
       }
-      const joined = textChunks.join('\n').slice(0, 6000) || '(no output)'
+      const joined = textChunks.join('\n').slice(0, 32000) || '(no output)'
       toolCallsTrace.push({
         name: fnName,
         args,
@@ -508,7 +528,27 @@ export async function runHermesTurn(
     }
 
     if (step === MAX_STEPS - 1) {
-      finalReply = assistantMsg.content?.trim() || 'Completed tool calls (reached step limit).'
+      try {
+        const synthResp = await client.request<{ choices?: Array<{ message?: { content?: string } }> }>(
+          '/v1/chat/completions',
+          {
+            method: 'POST',
+            json: {
+              model,
+              messages: [
+                ...messages,
+                { role: 'user', content: 'Please synthesize everything you gathered from the tool calls above into a complete final answer.' },
+              ],
+              temperature: 0.5,
+              ...optionalMaxTokens,
+            },
+            timeoutMs: chatTimeoutMs,
+          }
+        )
+        finalReply = synthResp?.choices?.[0]?.message?.content?.trim() || assistantMsg.content?.trim() || 'Completed tool calls.'
+      } catch {
+        finalReply = assistantMsg.content?.trim() || 'Completed tool calls (reached step limit).'
+      }
     }
   }
 
