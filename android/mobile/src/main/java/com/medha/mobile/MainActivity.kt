@@ -63,37 +63,41 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sin
 
-// ── Visper 2050 Liquid Glass Design Tokens ─────────────────────────────────────────────────────
-private val OceanInk = Color(0xFF1A3A52)
-private val InkSecondary = Color(0xFF466279)
-private val InkMuted = Color(0xFF7D95A9)
-private val DeepSlate = Color(0xFF152436)
-private val Teal = Color(0xFF14B8A6)
-private val TealDeep = Color(0xFF0D9488)
-private val TealSoft = Color(0x2214B8A6)
-private val Violet = Color(0xFF8B5CF6)
-private val VioletDeep = Color(0xFF7C3AED)
-private val VioletSoft = Color(0x1E8B5CF6)
-private val Rose = Color(0xFFEC4899)
-private val RoseDeep = Color(0xFFDB2777)
-private val RoseSoft = Color(0x1EEC4899)
-private val SkyShadow = Color(0x367FB3D3)
-private val GlassCard = Color(0xD4FFFFFF)
-private val GlassCardStrong = Color(0xEBFFFFFF)
-private val SpecularBorder = Color(0xF5FFFFFF)
-private val HairlineInk = Color(0x181A3A52)
+// ── Medhā 2050 Liquid Glass Palette (Blue · Orange · Yellow · Slate Gray) ──────────────────────
+private val OceanInk = Color(0xFF1E293B)       // Deep Slate Ink
+private val InkSecondary = Color(0xFF475569)   // Refined Steel Gray
+private val InkMuted = Color(0xFF64748B)       // Soft Cool Gray
+private val DeepSlate = Color(0xFF0F172A)      // Charcoal Slate (user prompt card)
+private val Teal = Color(0xFF2563EB)           // Cerulean / Cobalt Blue
+private val TealDeep = Color(0xFF1D4ED8)       // Deep Cobalt Blue
+private val TealSoft = Color(0x202563EB)       // Soft Blue Tint
+private val Violet = Color(0xFFF97316)         // Vibrant Tangerine Orange
+private val VioletDeep = Color(0xFFEA580C)     // Deep Burnt Orange
+private val VioletSoft = Color(0x22F97316)     // Soft Orange Tint
+private val Rose = Color(0xFFF59E0B)           // Sunbeam Golden Yellow
+private val RoseDeep = Color(0xFFD97706)       // Deep Amber Gold
+private val RoseSoft = Color(0x28FACC15)       // Soft Yellow Tint
+private val SunYellow = Color(0xFFFACC15)      // Luminous Sun Yellow
+private val SkyShadow = Color(0x2E64748B)      // Soft Slate-Blue Glass Shadow
+private val GlassCard = Color(0xDCFFFFFF)
+private val GlassCardStrong = Color(0xF0FFFFFF)
+private val SpecularBorder = Color(0xF8FFFFFF)
+private val HairlineInk = Color(0x1A1E293B)
 
 private val WatercolorBgBrush = Brush.verticalGradient(
-    listOf(Color(0xFFE8F4F8), Color(0xFFF1ECF8), Color(0xFFF8E8F0))
+    listOf(Color(0xFFE6F1FA), Color(0xFFEEF1F5), Color(0xFFFDF6E4))
 )
 private val PrismaticBrush = Brush.linearGradient(
-    listOf(Teal, Violet, Rose)
+    listOf(Color(0xFF2563EB), Color(0xFFF97316), Color(0xFFF59E0B))
+)
+private val UserDarkBrush = Brush.linearGradient(
+    listOf(Color(0xFF1E293B), Color(0xFF0F172A))
 )
 private val RecordingBrush = Brush.linearGradient(
-    listOf(Rose, Color(0xFFF43F5E))
+    listOf(Color(0xFFEA580C), Color(0xFFF59E0B))
 )
 private val SoftTintBrush = Brush.linearGradient(
-    listOf(Color(0xFFE8F4F8), Color(0xFFF1ECF8), Color(0xFFF8E8F0))
+    listOf(Color(0xFFE6F1FA), Color(0xFFEEF1F5), Color(0xFFFDF6E4))
 )
 
 private enum class MobileTab(val label: String) {
@@ -155,17 +159,17 @@ class MainActivity : ComponentActivity() {
 
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = Violet,
-                    secondary = Teal,
+                    primary = Teal,
+                    secondary = Violet,
                     tertiary = Rose,
-                    background = Color(0xFFE8F4F8),
+                    background = Color(0xFFE6F1FA),
                     surface = GlassCardStrong,
-                    surfaceVariant = Color(0xFFF3F6FA),
+                    surfaceVariant = Color(0xFFF1F5F9),
                     onPrimary = Color.White,
                     onSecondary = Color.White,
                     onBackground = OceanInk,
                     onSurface = OceanInk,
-                    outline = Color(0x281A3A52)
+                    outline = Color(0x281E293B)
                 )
             ) {
                 Box(
@@ -173,33 +177,33 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(WatercolorBgBrush)
                 ) {
-                    // Dreamy Visper watercolor ambient blooms
+                    // Dreamy watercolor blooms in Cerulean Blue, Tangerine Orange, Sunbeam Yellow & Mist Gray
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x88A8D5E2), Color.Transparent),
-                                center = Offset(size.width * 0.12f, size.height * 0.08f),
+                                colors = listOf(Color(0x6660A5FA), Color.Transparent),
+                                center = Offset(size.width * 0.10f, size.height * 0.08f),
                                 radius = size.width * 0.78f
                             ),
-                            center = Offset(size.width * 0.12f, size.height * 0.08f),
+                            center = Offset(size.width * 0.10f, size.height * 0.08f),
                             radius = size.width * 0.78f
                         )
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x78D4A5C7), Color.Transparent),
-                                center = Offset(size.width * 0.90f, size.height * 0.18f),
-                                radius = size.width * 0.68f
+                                colors = listOf(Color(0x55FB923C), Color.Transparent),
+                                center = Offset(size.width * 0.92f, size.height * 0.18f),
+                                radius = size.width * 0.66f
                             ),
-                            center = Offset(size.width * 0.90f, size.height * 0.18f),
-                            radius = size.width * 0.68f
+                            center = Offset(size.width * 0.92f, size.height * 0.18f),
+                            radius = size.width * 0.66f
                         )
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0x6BB19CD9), Color.Transparent),
-                                center = Offset(size.width * 0.48f, size.height * 0.92f),
+                                colors = listOf(Color(0x60FDE047), Color.Transparent),
+                                center = Offset(size.width * 0.52f, size.height * 0.90f),
                                 radius = size.width * 0.74f
                             ),
-                            center = Offset(size.width * 0.48f, size.height * 0.92f),
+                            center = Offset(size.width * 0.52f, size.height * 0.90f),
                             radius = size.width * 0.74f
                         )
                     }
@@ -1315,15 +1319,15 @@ private fun MobileHermesScreen(api: MedhaApiClient, imeVisible: Boolean) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = 10.dp,
+                    end = 10.dp,
                     top = 2.dp,
-                    bottom = if (imeVisible) 8.dp else 92.dp
+                    bottom = if (imeVisible) 8.dp else 90.dp
                 )
         ) {
             // Minimal chat-first header: History button + New button + subtle model pill
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1356,72 +1360,116 @@ private fun MobileHermesScreen(api: MedhaApiClient, imeVisible: Boolean) {
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
-                    color = VioletDeep,
+                    color = TealDeep,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(RoundedCornerShape(99.dp))
-                        .background(GlassCard)
-                        .border(1.dp, SpecularBorder, RoundedCornerShape(99.dp))
+                        .background(GlassCardStrong)
+                        .border(1.dp, TealSoft, RoundedCornerShape(99.dp))
                         .padding(horizontal = 9.dp, vertical = 4.dp)
                 )
             }
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(vertical = 4.dp)
+                contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 items(messages) { msg ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start
-                    ) {
-                        val bubbleShape = RoundedCornerShape(
-                            topStart = 24.dp,
-                            topEnd = 24.dp,
-                            bottomStart = if (msg.isUser) 24.dp else 8.dp,
-                            bottomEnd = if (msg.isUser) 8.dp else 24.dp
-                        )
+                    val cardShape = RoundedCornerShape(22.dp)
+                    if (msg.isUser) {
+                        // Full-width sleek dark slate card with crisp white text & Blue-Orange-Yellow accent border
                         Column(
                             modifier = Modifier
-                                .widthIn(max = 315.dp)
-                                .shadow(10.dp, bubbleShape, ambientColor = SkyShadow, spotColor = SkyShadow)
-                                .clip(bubbleShape)
-                                .then(
-                                    if (msg.isUser) Modifier.background(PrismaticBrush)
-                                    else Modifier.background(GlassCardStrong).border(1.2.dp, SpecularBorder, bubbleShape)
-                                )
+                                .fillMaxWidth()
+                                .shadow(10.dp, cardShape, ambientColor = SkyShadow, spotColor = SkyShadow)
+                                .clip(cardShape)
+                                .background(UserDarkBrush)
+                                .border(1.2.dp, PrismaticBrush, cardShape)
                                 .padding(horizontal = 16.dp, vertical = 13.dp)
                         ) {
-                            if (msg.tools.isNotEmpty()) {
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    modifier = Modifier.padding(bottom = 8.dp)
+                            Text(
+                                text = "YOU",
+                                fontSize = 9.5.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.4.sp,
+                                color = SunYellow,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = msg.text,
+                                color = Color.White,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.5.sp,
+                                lineHeight = 21.sp
+                            )
+                        }
+                    } else {
+                        // Full-width luminous liquid-glass answer card with Blue-Orange-Yellow top accent stripe
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(10.dp, cardShape, ambientColor = SkyShadow, spotColor = SkyShadow)
+                                .clip(cardShape)
+                                .background(GlassCardStrong)
+                                .border(1.2.dp, SpecularBorder, cardShape)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                                    .background(PrismaticBrush)
+                            )
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    items(msg.tools) { tool ->
+                                    Text(
+                                        text = "HERMES",
+                                        fontSize = 9.5.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.4.sp,
+                                        color = TealDeep
+                                    )
+                                    if (!msg.model.isNullOrBlank()) {
                                         Text(
-                                            text = "⚙ $tool",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = TealDeep,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(99.dp))
-                                                .background(TealSoft)
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                            text = msg.model.take(20),
+                                            fontSize = 9.5.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = InkMuted
                                         )
                                     }
                                 }
-                            }
-                            if (msg.isUser) {
-                                Text(msg.text, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.5.sp, lineHeight = 20.5.sp)
-                            } else {
+                                if (msg.tools.isNotEmpty()) {
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    ) {
+                                        items(msg.tools) { tool ->
+                                            Text(
+                                                text = "⚙ $tool",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = VioletDeep,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(99.dp))
+                                                    .background(RoseSoft)
+                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = renderComposeMarkdown(msg.text),
                                     color = OceanInk,
                                     fontSize = 14.5.sp,
-                                    lineHeight = 22.sp
+                                    lineHeight = 22.5.sp
                                 )
                             }
                         }
@@ -1706,12 +1754,14 @@ private fun SetupStepRow(num: String, title: String, desc: String) {
     }
 }
 
-// ── Lightweight Markdown -> Compose AnnotatedString Renderer (Visper Light) ────────────────────
+// ── Lightweight Markdown -> Compose AnnotatedString Renderer (Blue · Orange · Yellow · Slate) ──
 private fun renderComposeMarkdown(raw: String): AnnotatedString {
     val lines = raw.replace("\r\n", "\n").trim().split("\n")
+    val numRegex = Regex("^(\\d+\\.\\s+)(.*)$")
     return buildAnnotatedString {
         lines.forEachIndexed { idx, line ->
             val trimmed = line.trim()
+            val numMatch = numRegex.matchEntire(trimmed)
             when {
                 trimmed.startsWith("### ") -> {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = OceanInk)) {
@@ -1719,18 +1769,30 @@ private fun renderComposeMarkdown(raw: String): AnnotatedString {
                     }
                 }
                 trimmed.startsWith("## ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = VioletDeep)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TealDeep)) {
                         appendInlineMd(trimmed.removePrefix("## "))
                     }
                 }
                 trimmed.startsWith("# ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 17.5.sp, color = OceanInk)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, fontSize = 17.5.sp, color = DeepSlate)) {
                         appendInlineMd(trimmed.removePrefix("# "))
                     }
                 }
+                trimmed.startsWith("> ") -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Rose)) { append("▎ ") }
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = InkSecondary)) {
+                        appendInlineMd(trimmed.removePrefix("> "))
+                    }
+                }
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Violet)) { append("•  ") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Violet)) { append("●  ") }
                     appendInlineMd(trimmed.drop(2))
+                }
+                numMatch != null -> {
+                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = RoseDeep)) {
+                        append(numMatch.groupValues[1])
+                    }
+                    appendInlineMd(numMatch.groupValues[2])
                 }
                 else -> appendInlineMd(line)
             }
@@ -1747,12 +1809,12 @@ private fun AnnotatedString.Builder.appendInlineMd(text: String) {
         val tok = m.value
         when {
             tok.startsWith("**") && tok.endsWith("**") -> {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color(0xFF10283B))) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = DeepSlate)) {
                     append(tok.substring(2, tok.length - 2))
                 }
             }
             tok.startsWith("`") && tok.endsWith("`") -> {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = VioletSoft, color = VioletDeep, fontSize = 13.sp)) {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = TealSoft, color = TealDeep, fontSize = 13.sp)) {
                     append(" ${tok.substring(1, tok.length - 1)} ")
                 }
             }
